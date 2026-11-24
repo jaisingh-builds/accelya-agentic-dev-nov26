@@ -64,16 +64,27 @@ Resources:
           - Effect: Allow
             Principal: { Service: lambda.amazonaws.com }
             Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      # No AWSLambdaBasicExecutionRole: it grants logs:* actions on Resource "*".
+      # The log group is created below, so the role only needs to write streams into it.
       Policies:                            # IDENTITY policy: what the role may do
         - PolicyName: read-raw-zone
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
-              - Effect: Allow
+              - Sid: ReadRawCsv              # GetObject also authorises HeadObject
+                Effect: Allow
                 Action: s3:GetObject
                 Resource: !Sub 'arn:aws:s3:::accelya-m1-${LearnerId}-${AWS::AccountId}/raw/*'
+        - PolicyName: write-own-log-group
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteIngestLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/accelya-m1-${LearnerId}-ingest:*'
 
   # ---------- IAM: a second role the Lambda will try to assume ----------
   ReaderRole:
@@ -149,6 +160,8 @@ Resources:
                 Rules:
                   - Name: prefix
                     Value: raw/
+                  - Name: suffix
+                    Value: .csv
 
 Outputs:
   BucketName:
