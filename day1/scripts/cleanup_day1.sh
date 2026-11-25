@@ -6,9 +6,13 @@ export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-us-east-1}
 [ -n "${AWS_PROFILE:-}" ] || { aws configure list-profiles 2>/dev/null | grep -qx accelya && export AWS_PROFILE=accelya; }
 ACCT=$(aws sts get-caller-identity --query Account --output text)
 BUCKET="accelya-m1-${L}-${ACCT}"
+LANDING="accelya-m1-${L}-landing-${ACCT}"
 
-echo "Emptying s3://${BUCKET} ..."
-aws s3 rm "s3://${BUCKET}" --recursive || true
+# A non-empty bucket makes sam delete fail, so empty both zones first.
+for BKT in "$BUCKET" "$LANDING"; do
+  echo "Emptying s3://${BKT} ..."
+  aws s3 rm "s3://${BKT}" --recursive || true
+done
 
 for STACK in "accelya-m1-${L}" "accelya-m1-${L}-dup"; do
   if aws cloudformation describe-stacks --stack-name "$STACK" >/dev/null 2>&1; then

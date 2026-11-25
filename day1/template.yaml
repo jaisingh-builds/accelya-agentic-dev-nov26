@@ -52,6 +52,27 @@ Resources:
           - ServerSideEncryptionByDefault:
               SSEAlgorithm: AES256
 
+  # ---------- S3: landing zone (uploads arrive here, Lambda counts + moves to raw/) ----------
+  LandingBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'accelya-m1-${LearnerId}-landing-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: abort-stale-multipart-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
   # ---------- IAM: identity the Lambda runs as ----------
   IngestRole:
     Type: AWS::IAM::Role
@@ -64,16 +85,33 @@ Resources:
           - Effect: Allow
             Principal: { Service: lambda.amazonaws.com }
             Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:                            # IDENTITY policy: what the role may do
-        - PolicyName: read-raw-zone
+        # Bucket ARNs are built from names (not !GetAtt) to avoid a bucket-notification <-> role cycle.
+        - PolicyName: move-landing-to-raw
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadAndRemoveFromLanding
+                Effect: Allow
+                Action:
+                  - s3:GetObject           # also authorises HeadObject + CopyObject source read
+                  - s3:DeleteObject        # the "move" half of copy-then-delete
+                Resource: !Sub 'arn:aws:s3:::accelya-m1-${LearnerId}-landing-${AWS::AccountId}/*'
+              - Sid: WriteToRawZone
+                Effect: Allow
+                Action: s3:PutObject       # CopyObject destination write
+                Resource: !Sub 'arn:aws:s3:::accelya-m1-${LearnerId}-${AWS::AccountId}/raw/*'
+        # Replaces AWSLambdaBasicExecutionRole (Resource "*"). No logs:CreateLogGroup:
+        # IngestLogGroup is created by this stack before the function.
+        - PolicyName: write-own-log-group
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: s3:GetObject
-                Resource: !Sub 'arn:aws:s3:::accelya-m1-${LearnerId}-${AWS::AccountId}/raw/*'
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/accelya-m1-${LearnerId}-ingest:*'
 
   # ---------- IAM: a second role the Lambda will try to assume ----------
   ReaderRole:
@@ -128,6 +166,12 @@ Resources:
   IngestFunction:
     Type: AWS::Serverless::Function
     DependsOn: IngestLogGroup
+    Metadata:
+      cfn-lint:
+        config:
+          # False positive: lint feeds ExistingRoleArn's '' default into the Role !If, but that
+          # branch is only taken when CreateRoles is false, i.e. ExistingRoleArn is NOT ''.
+          ignore_checks: [E3031]
     Properties:
       FunctionName: !Sub 'accelya-m1-${LearnerId}-ingest'
       CodeUri: src/ingest/
@@ -136,23 +180,29 @@ Resources:
       Environment:
         Variables:
           LEARNER_ID: !Ref LearnerId
+          RAW_BUCKET: !Ref RawBucket
+          RAW_PREFIX: raw/
           PROBE_ROLE_ARN: !If [CreateRoles, !GetAtt ReaderRole.Arn, '']
           PROBE_EXTERNAL_ID: !Ref ProbeExternalId
       Events:
-        RawUpload:
+        # Trigger is on LANDING only. Never also trigger on raw/: the Lambda writes there,
+        # so a raw/ trigger would re-invoke it on its own output.
+        LandingUpload:
           Type: S3
           Properties:
-            Bucket: !Ref RawBucket
+            Bucket: !Ref LandingBucket
             Events: s3:ObjectCreated:*
             Filter:
               S3Key:
                 Rules:
-                  - Name: prefix
-                    Value: raw/
+                  - Name: suffix
+                    Value: .csv
 
 Outputs:
   BucketName:
     Value: !Ref RawBucket
+  LandingBucketName:
+    Value: !Ref LandingBucket
   FunctionName:
     Value: !Ref IngestFunction
   LogGroup:

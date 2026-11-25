@@ -17,8 +17,10 @@ if [ -z "$ACCT" ]; then
   echo "      Before Lab 2: open the standard AWS sandbox, aws configure --profile accelya, then source this again."
   ACCT="<acct>"
 fi
-export B="accelya-m1-${L}-${ACCT}"
+export B="accelya-m1-${L}-${ACCT}"                 # raw zone (files land in raw/ after counting)
+export LB="accelya-m1-${L}-landing-${ACCT}"        # landing zone: upload CSVs here
 export LG="/aws/lambda/accelya-m1-${L}-ingest"
 echo "profile=${AWS_PROFILE:-default}  region=$AWS_DEFAULT_REGION  L=$L"
 echo "B=$B"
+echo "LB=$LB"
 echo "LG=$LG"
