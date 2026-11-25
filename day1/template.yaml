@@ -51,6 +51,57 @@ Resources:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
               SSEAlgorithm: AES256
+      # Also send object events to EventBridge, so the row-counter can share raw/
+      # with the ingest Lambda (S3 allows only one direct notification per prefix).
+      NotificationConfiguration:
+        EventBridgeConfiguration:
+          EventBridgeEnabled: true
+
+  # ---------- S3: landing zone (first drop point for partner/agency files) ----------
+  LandingBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'accelya-m1-${LearnerId}-landing-${AWS::AccountId}'
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced   # ACLs disabled; bucket owner owns every object
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled                            # keep the original drop if a file is re-sent
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-landing-files               # landing is transient; files move on to raw/
+            Status: Enabled
+            ExpirationInDays: 30
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 7
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  LandingBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref LandingBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport             # HTTPS only
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt LandingBucket.Arn
+              - !Sub '${LandingBucket.Arn}/*'
+            Condition:
+              Bool: { 'aws:SecureTransport': 'false' }
 
   # ---------- IAM: identity the Lambda runs as ----------
   IngestRole:
@@ -150,13 +201,83 @@ Resources:
                   - Name: prefix
                     Value: raw/
 
+  # ---------- Row counter: S3 -> EventBridge -> Lambda ----------
+  RowCounterRole:
+    Type: AWS::IAM::Role
+    Condition: CreateRoles
+    Properties:
+      RoleName: !Sub 'accelya-m1-${LearnerId}-row-counter-role'
+      AssumeRolePolicyDocument:            # TRUST policy: only Lambda may wear this role
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:                            # IDENTITY policy: named actions, scoped ARNs
+        - PolicyName: read-raw-csv
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadRawZone           # s3:GetObject also authorises HeadObject
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub 'arn:aws:s3:::accelya-m1-${LearnerId}-${AWS::AccountId}/raw/*'
+        - PolicyName: write-own-logs       # instead of AWSLambdaBasicExecutionRole (Resource "*")
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteOwnLogGroup
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/accelya-m1-${LearnerId}-row-counter:*'
+
+  RowCounterLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/accelya-m1-${LearnerId}-row-counter'
+      RetentionInDays: 7
+
+  RowCounterFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: RowCounterLogGroup
+    Properties:
+      FunctionName: !Sub 'accelya-m1-${LearnerId}-row-counter'
+      CodeUri: src/row_counter/
+      Handler: app.handler
+      Role: !If [CreateRoles, !GetAtt RowCounterRole.Arn, !Ref ExistingRoleArn]
+      Environment:
+        Variables:
+          LEARNER_ID: !Ref LearnerId
+          RAW_PREFIX: raw/
+      Events:
+        RawCsvCreated:
+          Type: EventBridgeRule
+          Properties:
+            RuleName: !Sub 'accelya-m1-${LearnerId}-raw-csv-created'
+            Pattern:
+              source: [aws.s3]
+              detail-type: [Object Created]
+              detail:
+                bucket:
+                  name: [!Ref RawBucket]
+                object:
+                  key: [{ wildcard: 'raw/*.csv' }]
+
 Outputs:
   BucketName:
     Value: !Ref RawBucket
+  LandingBucketName:
+    Value: !Ref LandingBucket
   FunctionName:
     Value: !Ref IngestFunction
   LogGroup:
     Value: !Ref IngestLogGroup
+  RowCounterFunctionName:
+    Value: !Ref RowCounterFunction
+  RowCounterLogGroup:
+    Value: !Ref RowCounterLogGroup
   IngestRoleArn:
     Condition: CreateRoles
     Value: !GetAtt IngestRole.Arn

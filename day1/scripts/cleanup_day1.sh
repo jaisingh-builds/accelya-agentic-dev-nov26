@@ -10,6 +10,19 @@ BUCKET="accelya-m1-${L}-${ACCT}"
 echo "Emptying s3://${BUCKET} ..."
 aws s3 rm "s3://${BUCKET}" --recursive || true
 
+# Landing bucket is versioned: delete every object version and delete marker,
+# otherwise CloudFormation cannot delete the bucket.
+LANDING="accelya-m1-${L}-landing-${ACCT}"
+if aws s3api head-bucket --bucket "$LANDING" >/dev/null 2>&1; then
+  echo "Emptying s3://${LANDING} (all versions) ..."
+  while :; do
+    BATCH=$(aws s3api list-object-versions --bucket "$LANDING" --max-items 1000 --output json \
+      --query '{Objects: [Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId}}')
+    echo "$BATCH" | grep -q '"Key"' || break
+    aws s3api delete-objects --bucket "$LANDING" --delete "$BATCH" >/dev/null
+  done
+fi
+
 for STACK in "accelya-m1-${L}" "accelya-m1-${L}-dup"; do
   if aws cloudformation describe-stacks --stack-name "$STACK" >/dev/null 2>&1; then
     echo "Deleting stack $STACK ..."
