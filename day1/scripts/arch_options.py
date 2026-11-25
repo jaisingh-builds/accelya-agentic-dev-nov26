@@ -14,6 +14,11 @@ import os
 import sys
 from pathlib import Path
 
+# Bedrock answers contain non-ASCII (e.g. the arrow in service hops); force UTF-8
+# stdout so printing does not crash on Windows' default cp1252 console.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 try:
     import boto3
     from botocore.exceptions import ClientError
@@ -50,7 +55,7 @@ def main():
     if calls >= MAX_DAY1_CALLS and not args.force:
         sys.exit(f"Budget guard: {calls} Bedrock calls already made today. Re-use your output, or pass --force.")
 
-    prompt = Path(args.prompt).read_text()
+    prompt = Path(args.prompt).read_text(encoding="utf-8")
     if "<FILL" in prompt:
         sys.exit(f"Edit {args.prompt} first - replace every <FILL ...> marker.")
 
@@ -86,7 +91,8 @@ def main():
     out.write_text(
         f"# M1 architecture options - {args.learner}\n\n"
         f"_model: {MODEL_ID} | tokens in/out: {usage['inputTokens']}/{usage['outputTokens']}_\n\n"
-        f"## Prompt\n\n{prompt}\n\n## Bedrock answer\n\n{text}\n"
+        f"## Prompt\n\n{prompt}\n\n## Bedrock answer\n\n{text}\n",
+        encoding="utf-8",
     )
     print(text)
     print(f"\n---\ntokens in={usage['inputTokens']} out={usage['outputTokens']} "

@@ -9,6 +9,7 @@ Logging rule (preview of the Day 2 logging contract):
 """
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -18,6 +19,9 @@ import boto3
 from botocore.exceptions import ClientError
 
 LEARNER_ID = os.environ.get("LEARNER_ID", "unknown")
+
+# ticket_issue_<AIRLINE>_<date>.csv  ->  2-letter IATA airline code (domain detail)
+_AIRLINE_RE = re.compile(r"_([A-Z]{2})_", re.ASCII)
 PROBE_ROLE_ARN = os.environ.get("PROBE_ROLE_ARN", "")
 PROBE_EXTERNAL_ID = os.environ.get("PROBE_EXTERNAL_ID", "")
 
@@ -40,6 +44,12 @@ def emit(level, message, correlation_id, **fields):
         **fields,
     }
     sys.stdout.write(json.dumps(line) + "\n")
+
+
+def _airline_code(key):
+    """Best-effort airline_code from the filename; None if the pattern is absent."""
+    m = _AIRLINE_RE.search(key.rsplit("/", 1)[-1])
+    return m.group(1) if m else None
 
 
 def _correlation_id(bucket, key, request_id):
@@ -109,6 +119,7 @@ def handler(event, context):
         rows = _count_records(bucket, key)
         emit("INFO", "file.received", cid,
              boundary="s3->lambda", bucket=bucket, key=key, bytes=size,
+             airline_code=_airline_code(key),
              record_count=rows, cold_start=cold,
              init_age_s=round(started - _INIT_AT, 1),
              memory_limit_mb=int(context.memory_limit_in_mb),
