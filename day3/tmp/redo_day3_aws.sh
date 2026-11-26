@@ -29,7 +29,9 @@ git archive day1-GG day1 | tar -x -C "$BUILD"
     --no-confirm-changeset --no-fail-on-empty-changeset | tail -2 )
 rm -rf "$BUILD"
 
+set +u                                         # env.sh reads $ZSH_VERSION, unset in bash
 source day1/scripts/env.sh gg2 >/dev/null     # sets AWS_PROFILE, L, B, LG
+set -u
 ACCT=$(aws sts get-caller-identity --query Account --output text)
 mask() { sed "s/$ACCT/<acct>/g"; }
 
