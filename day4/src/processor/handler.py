@@ -30,6 +30,7 @@ def _rules():
     return _ruleset
 
 
+@logger.inject_lambda_context(clear_state=True)
 def handler(event, context):
     """For each S3 record in the event:
       1. bucket and key (unquote_plus the key)
@@ -43,4 +44,39 @@ def handler(event, context):
     Decorate the handler with Powertools' inject_lambda_context(clear_state=True) so every line carries
     cold_start and memory_limit_mb, and no key leaks from one invocation into the next.
     """
-    raise NotImplementedError("Lab 3: implement handler")
+    statuses = []
+    for record in event.get("Records", []):
+        bucket = record["s3"]["bucket"]["name"]
+        key = unquote_plus(record["s3"]["object"]["key"])
+        meta, size, head_error = _head(bucket, key)
+        cid = meta.get("correlation-id", "")
+        minted = not CID_OK.fullmatch(cid)
+        if minted:
+            cid = "m4-" + context.aws_request_id[:12]
+        logger.set_correlation_id(cid)
+        if minted:
+            extra = {"boundary": "s3->lambda", "key": key}
+            if head_error:
+                extra.update(error_type="ClientError", error_code=head_error)
+            logger.warning("metadata.missing", extra=extra)
+        logger.info("file.received", extra={"boundary": "s3->lambda", "bucket": bucket, "key": key, "bytes": size})
+        try:
+            result = process_object(s3, CFG, _rules(), bucket, key, cid, logger)
+        except RecoverableError as e:
+            logger.error("file.retry", extra={"key": key, "error_type": "RecoverableError", "error_code": str(e)})
+            raise
+        except Exception as e:
+            logger.error("file.failed", extra={"key": key, "error_type": type(e).__name__})
+            raise
+        statuses.append(result["status"])
+    return {"files": len(statuses), "statuses": statuses}
+
+
+def _head(bucket, key):
+    """(user metadata, size, AWS error code or ""). Metadata is only for the correlation_id: if head fails,
+    process_object's get_object meets the same problem and classifies it, so the code is logged, not raised."""
+    try:
+        h = s3.head_object(Bucket=bucket, Key=key)
+    except ClientError as e:
+        return {}, 0, e.response.get("Error", {}).get("Code", "unknown")
+    return h.get("Metadata", {}), int(h.get("ContentLength", 0)), ""
