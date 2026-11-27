@@ -5,14 +5,14 @@ LAB 3: finish handler() with your AI assistant (prompt: day4/prompts/m4-processo
 Done when: python3 day4/tests/run_tests.py shows logging 6/6.
 """
 import re
-from urllib.parse import unquote_plus     # noqa: F401  (S3 event keys are URL-encoded)
+from urllib.parse import unquote_plus     # S3 event keys are URL-encoded
 
 import boto3
-from botocore.exceptions import ClientError    # noqa: F401
+from botocore.exceptions import ClientError
 
 from config import load_config
 from log import build_logger
-from service import RecoverableError, load_ruleset, process_object   # noqa: F401
+from service import RecoverableError, load_ruleset, process_object
 
 CFG = load_config()
 logger = build_logger(CFG.service, CFG.learner_id)
@@ -30,6 +30,19 @@ def _rules():
     return _ruleset
 
 
+def _correlation_id(bucket, key, context):
+    """(cid, bytes, minted): the uploader's x-amz-meta-correlation-id if valid, else a new m4-<request id>."""
+    try:
+        head = s3.head_object(Bucket=bucket, Key=key)
+        cid, size = head.get("Metadata", {}).get("correlation-id", ""), head.get("ContentLength")
+    except ClientError:
+        cid, size = "", None          # process_object reports a missing object or re-raises the real error
+    if CID_OK.match(cid or ""):
+        return cid, size, False
+    return "m4-" + context.aws_request_id[:12], size, True
+
+
+@logger.inject_lambda_context(clear_state=True)
 def handler(event, context):
     """For each S3 record in the event:
       1. bucket and key (unquote_plus the key)
@@ -43,4 +56,23 @@ def handler(event, context):
     Decorate the handler with Powertools' inject_lambda_context(clear_state=True) so every line carries
     cold_start and memory_limit_mb, and no key leaks from one invocation into the next.
     """
-    raise NotImplementedError("Lab 3: implement handler")
+    statuses = []
+    for record in event.get("Records", []):
+        bucket = record["s3"]["bucket"]["name"]
+        key = unquote_plus(record["s3"]["object"]["key"])
+        cid, size, minted = _correlation_id(bucket, key, context)
+        logger.set_correlation_id(cid)
+        if minted:
+            logger.warning("metadata.missing", extra={"boundary": "s3->lambda", "key": key})
+        logger.info("file.received", extra={"boundary": "s3->lambda", "bucket": bucket, "key": key, "bytes": size})
+        try:
+            result = process_object(s3, CFG, _rules(), bucket, key, cid, logger)
+        except RecoverableError as e:
+            logger.error("file.retry", extra={"boundary": "lambda->s3", "key": key,
+                                              "error_type": "RecoverableError", "error_code": e.code})
+            raise
+        except Exception as e:
+            logger.error("file.failed", extra={"boundary": "lambda->s3", "key": key, "error_type": type(e).__name__})
+            raise
+        statuses.append(result["status"])
+    return {"files": len(statuses), "statuses": statuses}
