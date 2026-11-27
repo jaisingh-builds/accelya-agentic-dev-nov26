@@ -30,6 +30,7 @@ def _rules():
     return _ruleset
 
 
+@logger.inject_lambda_context(clear_state=True)
 def handler(event, context):
     """For each S3 record in the event:
       1. bucket and key (unquote_plus the key)
@@ -43,4 +44,32 @@ def handler(event, context):
     Decorate the handler with Powertools' inject_lambda_context(clear_state=True) so every line carries
     cold_start and memory_limit_mb, and no key leaks from one invocation into the next.
     """
-    raise NotImplementedError("Lab 3: implement handler")
+    statuses = []
+    for rec in event.get("Records", []):
+        bucket = rec["s3"]["bucket"]["name"]
+        key = unquote_plus(rec["s3"]["object"]["key"])
+        cid, size, minted = None, 0, False
+        try:
+            head = s3.head_object(Bucket=bucket, Key=key)
+            cid = (head.get("Metadata") or {}).get("correlation-id")
+            size = int(head.get("ContentLength") or 0)
+        except ClientError:
+            pass                                  # process_object reports missing / denied objects itself
+        if not (cid and CID_OK.match(cid)):
+            cid, minted = "m4-" + context.aws_request_id[:12], True
+        logger.set_correlation_id(cid)
+        if minted:
+            logger.warning("metadata.missing", extra={"boundary": "s3->lambda", "bucket": bucket, "key": key})
+        logger.info("file.received", extra={"boundary": "s3->lambda", "bucket": bucket, "key": key, "bytes": size})
+        try:
+            res = process_object(s3, CFG, _rules(), bucket, key, cid, logger)
+        except RecoverableError as e:
+            logger.error("file.retry", extra={"boundary": "lambda->s3", "bucket": bucket, "key": key,
+                                              "error_type": "RecoverableError", "error_code": str(e)})
+            raise
+        except Exception as e:
+            logger.error("file.failed", extra={"boundary": "lambda->s3", "bucket": bucket, "key": key,
+                                               "error_type": type(e).__name__})
+            raise
+        statuses.append(res["status"])
+    return {"files": len(statuses), "statuses": statuses}
