@@ -1,0 +1,53 @@
+{
+  "version": "m3-akhil-1",
+  "file_rules": [
+    {"id": "F-01", "type": "header", "reason": "schema", "on_fail": "quarantine",
+     "columns": ["pnr", "ticket_number", "airline_code", "fare_class", "od_pair", "issue_date", "fare_amount", "currency", "agency_iata"],
+     "why": "A renamed or missing column breaks every rule after it: reject the whole file."}
+  ],
+  "rules": [
+    {"id": "R-01", "type": "required", "fields": ["pnr", "ticket_number"], "reason": "required", "on_fail": "quarantine",
+     "why": "No booking or ticket id means nothing to settle or trace."},
+
+    {"id": "R-02", "type": "regex", "field": "pnr", "pattern": "^[A-Z0-9]{6}$", "reason": "format", "on_fail": "quarantine",
+     "why": "PNR is exactly 6 upper-case alphanumerics."},
+    {"id": "R-03", "type": "regex", "field": "airline_code", "pattern": "^[A-Z0-9]{2}$", "reason": "format", "on_fail": "quarantine",
+     "why": "IATA airline code is 2 chars (digits allowed, e.g. 6E)."},
+    {"id": "R-05", "type": "regex", "field": "fare_class", "pattern": "^[A-Z]$", "reason": "format", "on_fail": "quarantine",
+     "why": "A booking class is a single upper-case letter."},
+    {"id": "R-07", "type": "regex", "field": "od_pair", "pattern": "^[A-Z]{3}-[A-Z]{3}$", "reason": "format", "on_fail": "quarantine",
+     "why": "OD pair is ORIG-DEST, two 3-letter codes with a hyphen."},
+    {"id": "R-10", "type": "decimal_places", "field": "fare_amount", "max_places": 2, "reason": "format", "on_fail": "quarantine",
+     "why": "Money carries at most 2 decimal places."},
+    {"id": "R-13", "type": "regex", "field": "ticket_number", "pattern": "^\\d{3}-\\d{10}$", "reason": "format", "on_fail": "quarantine",
+     "why": "Ticket number is a 3-digit prefix, hyphen, then 10 digits."},
+    {"id": "R-15", "type": "date_format", "field": "issue_date", "format": "%Y-%m-%d", "reason": "format", "on_fail": "quarantine",
+     "why": "Issue date must be ISO YYYY-MM-DD to compare deterministically."},
+    {"id": "R-18", "type": "regex", "field": "agency_iata", "pattern": "^\\d{8}$", "reason": "format", "on_fail": "quarantine",
+     "why": "Agency IATA number is exactly 8 digits."},
+
+    {"id": "R-04", "type": "in_ref", "field": "airline_code", "ref": "airlines", "reason": "referential", "on_fail": "quarantine",
+     "why": "We only settle airlines we have a contract for (AI, BA, EK)."},
+    {"id": "R-06", "type": "in_ref", "field": "fare_class", "ref": "fare_classes", "reason": "referential", "on_fail": "quarantine",
+     "why": "Must be a booking class the airline actually publishes."},
+    {"id": "R-08", "type": "od_airports_in_ref", "field": "od_pair", "reason": "referential", "on_fail": "quarantine",
+     "why": "Both airports must be known IATA codes we accept."},
+    {"id": "R-12", "type": "in_ref", "field": "currency", "ref": "currencies", "reason": "referential", "on_fail": "quarantine",
+     "why": "Currency must be an ISO 4217 code we accept."},
+    {"id": "R-14", "type": "ticket_prefix", "field": "ticket_number", "airline_field": "airline_code", "reason": "referential", "on_fail": "quarantine",
+     "why": "The 3-digit ticket prefix must match the ticket's airline in reference data (098 = AI)."},
+
+    {"id": "R-09", "type": "od_distinct", "field": "od_pair", "reason": "business", "on_fail": "quarantine",
+     "why": "A ticket cannot depart and arrive at the same airport."},
+    {"id": "R-11", "type": "min_exclusive", "field": "fare_amount", "value": 0, "reason": "business", "on_fail": "quarantine",
+     "why": "A settleable fare must be strictly positive."},
+    {"id": "R-16", "type": "date_not_after_file_date", "field": "issue_date", "reason": "business", "on_fail": "quarantine",
+     "why": "A ticket cannot be issued in the batch's future."},
+
+    {"id": "R-17", "type": "date_within_days", "field": "issue_date", "days": 30, "reason": "late", "on_fail": "flag",
+     "why": "Valid but older than 30 days: keep it and flag for review, don't reject."},
+
+    {"id": "R-19", "type": "unique", "field": "ticket_number", "reason": "duplicate", "on_fail": "skip",
+     "why": "Same ticket twice in one file: keep the first, skip and count the repeat."}
+  ]
+}
