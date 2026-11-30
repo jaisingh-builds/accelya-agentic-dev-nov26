@@ -1,0 +1,525 @@
+{
+ "_note": "Lab 2 cases for schemas/cancellation-event.v1.json. valid = what the schema must decide.",
+ "cases": [
+  {
+   "name": "the Day 2 shape, schema_version 1.0",
+   "valid": true,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "with passenger_name and contact_email (allowed, never logged)",
+   "valid": true,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z",
+    "passenger_name": "Ananya Rao",
+    "contact_email": "ananya.rao@example.com"
+   }
+  },
+  {
+   "name": "v1.1: adds optional 'channel' (tolerant reader)",
+   "valid": true,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.1",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z",
+    "channel": "agency"
+   }
+  },
+  {
+   "name": "departed, no-show true",
+   "valid": true,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "departed",
+    "no_show_flag": true,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "airline code with a digit (6E)",
+   "valid": true,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "312-1234567890",
+    "airline_code": "6E",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "fare 9 digits before the point",
+   "valid": true,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "123456789.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "missing event_id",
+   "valid": false,
+   "event": {
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "missing schema_version",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "missing cancellation_timestamp",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR"
+   }
+  },
+  {
+   "name": "event_type refund (wrong route)",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "refund_correction",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "schema_version 2.0 (a major change is a new schema)",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "2.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "pnr lower case",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "qx7p2l",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "pnr 5 characters",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "ticket_number without the hyphen",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "0982304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "fare_amount as a JSON number",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": 8450.0,
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "fare_amount with 1 decimal",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.0",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "fare_amount with a thousands comma",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8,450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "fare_amount negative",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "-10.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "no_show_flag as a string",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": "false",
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "journey_date dd/mm/yyyy",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "05/12/2026",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "timestamp without Z",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00"
+   }
+  },
+  {
+   "name": "currency lower case",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "inr",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "departure_status boarding",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "boarding",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "od_pair without the hyphen",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOMDEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "airline_code 3 characters",
+   "valid": false,
+   "event": {
+    "event_id": "evt-QX7P2L-01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AIR",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  },
+  {
+   "name": "event_id with a space",
+   "valid": false,
+   "event": {
+    "event_id": "evt QX7P2L 01",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "QX7P2L",
+    "ticket_number": "098-2304511901",
+    "airline_code": "AI",
+    "fare_class": "Y",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-05",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "8450.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-11-30T04:10:00Z"
+   }
+  }
+ ]
+}
