@@ -52,8 +52,8 @@ def main():
         g = b.get("logs", {})
         print(f"read the build log: aws logs tail {g.get('groupName')} --since 30m --format short")
         return 1
-    img = boto3.client("ecr").describe_images(repositoryName=repo, imageIds=[{"imageTag": "v1"}])["imageDetails"][0]
-    print(f"pushed {repo}:v1  {img['imageDigest']}  {img['imageSizeInBytes'] // 1_000_000} MB")
+    img = boto3.client("ecr").describe_images(repositoryName=repo, imageIds=[{"imageTag": "v2"}])["imageDetails"][0]
+    print(f"pushed {repo}:v2  {img['imageDigest']}  {img['imageSizeInBytes'] // 1_000_000} MB")
     return 0
 
 
