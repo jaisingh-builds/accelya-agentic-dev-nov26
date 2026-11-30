@@ -116,6 +116,21 @@ python3 day5/scripts/check_recon.py                           # Lab 4: reconcili
 bash day5/scripts/cleanup_day5.sh $L
 ```
 
+## Day 6 in one screen
+
+```bash
+source .venv/bin/activate && source day1/scripts/env.sh <your-id>
+git checkout main && git pull && git checkout -b day6-$L
+pip install -q -r requirements.txt                            # adds fastjsonschema 2.21.2
+
+# Every Day 6 command, in lab order: day6/LABS.md
+python3 day6/tests/run_tests.py                               # consumer 0/14, schema 8/30 -> 14/14 and 30/30 after Labs 2-3
+export AWS_PROFILE=accelya && source day6/scripts/env.sh $L   # sets S (+ API, KEY, Q, DLQ, SQ, SDLQ, SFIFO, B, FN after deploy)
+(cd day6 && python3 scripts/render_template.py && sam build -t template.rendered.yaml && sam deploy --stack-name $S $F --parameter-overrides LearnerId=$L)
+python3 day6/scripts/publish_events.py --run $L-d6-001        # events through the API (hop 1)
+bash day6/scripts/cleanup_day6.sh $L
+```
+
 ## Layout
 
 | Path | What |
@@ -126,7 +141,7 @@ bash day5/scripts/cleanup_day5.sh $L
 | `docs/LOGGING_CONTRACT.md` | The logging standard every artefact is reviewed against (from Day 2) |
 | `docs/REFERENCE_ARCHITECTURE.md` | The agreed refund-pipeline architecture (Day 2) that Modules 6–10 build on; diagram in `docs/reference-architecture.png` |
 | `glossary/airline.md` | Airline vocabulary |
-| `day1/` … `day5/` | Per-module code, data, prompts, scripts, tests |
+| `day1/` … `day6/` | Per-module code, data, prompts, scripts, tests |
 | `slides/` | Day slides (pptx + pdf) |
 
 ## Rules of the road

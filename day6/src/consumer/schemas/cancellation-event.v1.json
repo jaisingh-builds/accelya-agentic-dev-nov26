@@ -1,0 +1,6 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "cancellation-event v1",
+  "description": "Lab 2: write this schema. Start from docs/REFERENCE_ARCHITECTURE.md section 3 and day6/data/schema_cases.json. (Draft-04: 'required' needs at least one entry, so the starter has none.)",
+  "type": "object"
+}
