@@ -11,8 +11,9 @@ COPY enrich.py .
 COPY ref/ ref/
 
 # Run as a non-root user
-RUN useradd --no-create-home --shell /bin/false jobuser
-USER jobuser
+RUN useradd --uid 10001 --no-create-home appuser
+USER appuser
 
 # CORRELATION_ID (and all other config) arrives via the ECS task definition environment block
+ENV PYTHONUNBUFFERED=1
 ENTRYPOINT ["python", "enrich.py"]
