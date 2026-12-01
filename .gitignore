@@ -15,4 +15,5 @@ day3/outputs/zones*/
 # Trainer-only material: never committed
 trainer-only/
 day6/template.rendered.yaml
-day5/outputs/logs/
+day7/template.rendered.yaml
+day7/runs/
