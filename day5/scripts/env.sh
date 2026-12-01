@@ -2,6 +2,11 @@
 #     source day5/scripts/env.sh <your-id>
 # Reuses Day 1's setup (profile, region, L, F, ACCT), then names everything in the Day 5 stack.
 . day1/scripts/env.sh "$1" >/dev/null || return 1 2>/dev/null
+# dheeraj: Day 1's setup picks 'accelya' (expired); use the AI sandbox profile and re-read the account.
+export AWS_PROFILE="${D5_PROFILE:-accelya-ai}"
+export MSYS_NO_PATHCONV=1 PYTHONUTF8=1      # Git Bash: keep /aws/... paths, print UTF-8
+ACCT=$(aws sts get-caller-identity --query Account --output text 2>/dev/null) || ACCT="<acct>"
+export ACCT
 export S="accelya-m5-${L}"
 export B="accelya-m5-${L}-${ACCT}"
 export REPO="accelya-m5-${L}-enrich"
