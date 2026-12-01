@@ -1,0 +1,8 @@
+{
+ "version": "1.0",
+ "high_value_threshold": {
+  "INR": "50000.00",
+  "USD": "600.00"
+ },
+ "note": "An APPROVE whose refund_amount >= the threshold for its currency becomes MANUAL_REVIEW R-HIGHVALUE (\u00a75)."
+}
