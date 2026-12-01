@@ -1,4 +1,4 @@
-# Logging contract v1.1
+# Logging contract v1.2
 
 Issued on Day 2. Every artefact from Day 2 onwards is reviewed against it, and it is a line item on every HITL review.
 Machine-readable version: `docs/logging-contract.json`. Checker: `python3 day2/scripts/check_logs.py`.
@@ -60,5 +60,10 @@ Never log: the event or message body, file rows, passenger names, emails, phone 
 ## 6. Changing the contract
 
 Need a new key? Open a pull request that edits `logging-contract.json`, bumps `version`, and says why. Don't just log it.
+
+| Version | Day | Change and why |
+|---|---|---|
+| 1.1 | 2 | Issued. |
+| 1.2 | 7 | Adds `code_version` (the deployed git commit, `^[A-Za-z0-9._-]{1,40}$`). The dead-letter trail standard (Module 7) needs every attempt to say which consumer version processed it; nothing in 1.1 could carry that. |
 
 > **No nulls.** If a key has no value, leave it out. `"error_type": null` or `"pnr": null` is non-conformant.
