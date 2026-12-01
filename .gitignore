@@ -12,6 +12,8 @@ venv/
 **/outputs/.bedrock_calls
 day3/outputs/zones*/
 
+day5/outputs/logs/
+
 # Trainer-only material: never committed
 trainer-only/
 day6/template.rendered.yaml
