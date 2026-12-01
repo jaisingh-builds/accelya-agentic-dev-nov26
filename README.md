@@ -131,6 +131,23 @@ python3 day6/scripts/publish_events.py --run $L-d6-001        # events through t
 bash day6/scripts/cleanup_day6.sh $L
 ```
 
+## Day 7 in one screen
+
+```bash
+source .venv/bin/activate && source day1/scripts/env.sh <your-id>
+git checkout main && git pull && git checkout -b day7-$L
+
+# Every Day 7 command, in lab order: day7/LABS.md
+python3 day7/tests/run_tests.py                               # decide 0/24, decider 0/18 -> 24/24 and 18/18 after Labs 2-3
+export AWS_PROFILE=accelya && source day7/scripts/env.sh $L   # sets S (+ API, KEY, Q, DLQ, INBOX, OPS, IDEM, TICKETS, B, FN, ALARM)
+(cd day7 && python3 scripts/render_template.py && sam build -t template.rendered.yaml && sam deploy --stack-name $S $F --parameter-overrides LearnerId=$L CodeVersion=$(git rev-parse --short HEAD))
+python3 day7/scripts/publish_events.py --run $L-d7-001        # 13 stories, each with a known outcome
+python3 day7/scripts/trail.py <correlation_id>                # Lab 4: the dead-letter trail from Logs Insights
+bash day7/scripts/cleanup_day7.sh $L
+```
+
+The logging contract is now **v1.2**: `code_version` (the deployed commit) is allowed, and the decider puts it on every line.
+
 ## Layout
 
 | Path | What |
@@ -141,7 +158,7 @@ bash day6/scripts/cleanup_day6.sh $L
 | `docs/LOGGING_CONTRACT.md` | The logging standard every artefact is reviewed against (from Day 2) |
 | `docs/REFERENCE_ARCHITECTURE.md` | The agreed refund-pipeline architecture (Day 2) that Modules 6–10 build on; diagram in `docs/reference-architecture.png` |
 | `glossary/airline.md` | Airline vocabulary |
-| `day1/` … `day6/` | Per-module code, data, prompts, scripts, tests |
+| `day1/` … `day7/` | Per-module code, data, prompts, scripts, tests |
 | `slides/` | Day slides (pptx + pdf) |
 
 ## Rules of the road
