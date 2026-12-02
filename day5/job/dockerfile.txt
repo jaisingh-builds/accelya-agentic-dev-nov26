@@ -1,0 +1,15 @@
+FROM public.ecr.aws/docker/library/python:3.12.12-slim
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY enrich.py .
+COPY ref/ ref/
+
+RUN useradd --uid 10001 --no-create-home appuser
+
+# 5. No configuration inside the image: BUCKET, LEARNER_ID, prefixes and CORRELATION_ID
+#    arrive as environment variables from the task definition
+ENV PYTHONUNBUFFERED=1
+ENTRYPOINT ["python", "enrich.py"]
