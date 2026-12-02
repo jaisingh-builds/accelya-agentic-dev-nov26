@@ -73,6 +73,8 @@ def quarantine_invalid(raw, cid, started):
         event = {}
     eid = event.get("event_id")
     key_id = eid if isinstance(eid, str) and EVENT_ID_RE.match(eid) else raw["messageId"]
+    if key_id == eid:
+        logger.append_keys(event_id=eid)                    # a well-formed id is safe to log; the rest of the body is not
     emitter.quarantine("schema", key_id, raw["body"])
     rec = decision_record({"event_id": key_id}, cid, "REJECT", "R-INVALID", "0.00", decision_id=key_id)
     emitter.emit(rec)
