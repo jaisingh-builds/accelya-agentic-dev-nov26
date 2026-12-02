@@ -99,7 +99,8 @@ Decisions use the logging-contract enum `APPROVE | REJECT | MANUAL_REVIEW`, plus
 | NONE | cancellation | fare ≠ booking record | REVIEW | MANUAL_REVIEW, `R-FAREMISMATCH` |
 | NONE | cancellation | Day 2 rules → APPROVE, refund ≥ `high_value_threshold` (pinned ref data, per currency) | REVIEW | MANUAL_REVIEW, `R-HIGHVALUE` |
 | NONE | cancellation | Day 2 rules → APPROVE, risk score ok | REFUNDED | APPROVE, `R-FLEX` / `R-BUSINESS` / … |
-| NONE | cancellation | Day 2 rules → APPROVE, risk score high | REVIEW | MANUAL_REVIEW, `R-RISK` |
+| NONE | cancellation | Day 2 rules → APPROVE, risk score medium (`manual_review` band) | REVIEW | MANUAL_REVIEW, `R-RISK` |
+| NONE | cancellation | Day 2 rules → APPROVE, risk score high (`reject_suggested` band): the model never refuses a refund | REVIEW | MANUAL_REVIEW, `R-RISKHIGH` |
 | NONE | cancellation | model unavailable | REVIEW | MANUAL_REVIEW, `R-NOMODEL` |
 | NONE | cancellation | Day 2 rules → REJECT | CLOSED | REJECT, `R-NOSHOW` / `R-DEPARTED` / … |
 | REVIEW | cancellation | – | REVIEW | MANUAL_REVIEW, `R-DUPPENDING` |
@@ -118,7 +119,7 @@ Automation decides the clear cases; people decide the rest, and every human acti
 
 | # | Point | Trigger | Who | What they see | Their action | Recorded as |
 |---|---|---|---|---|---|---|
-| H1 | **Refund review** | MANUAL_REVIEW: `R-FAREMISMATCH`, `R-RISK`, `R-NOMODEL`, `R-HIGHVALUE`, `R-CONFLICT` | refund reviewer | Email (no PII) with `event_id`, `refund_rule_id`, `correlation_id`. Athena named query `review_context` returns the decision record (pins, risk score, amounts) and the archived event. | `POST /corrections` with a `refund_correction` event, using the **reviewer** API key (labs) or the `refund-reviewer` IAM role (production) | APPROVE / REJECT with `R-REVIEWED` and `reviewer_id`; the ticket leaves REVIEW |
+| H1 | **Refund review** | MANUAL_REVIEW: `R-FAREMISMATCH`, `R-RISK`, `R-RISKHIGH`, `R-NOMODEL`, `R-HIGHVALUE`, `R-CONFLICT` | refund reviewer | Email (no PII) with `event_id`, `refund_rule_id`, `correlation_id`. Athena named query `review_context` returns the decision record (pins, risk score, amounts) and the archived event. | `POST /corrections` with a `refund_correction` event, using the **reviewer** API key (labs) or the `refund-reviewer` IAM role (production) | APPROVE / REJECT with `R-REVIEWED` and `reviewer_id`; the ticket leaves REVIEW |
 | H2 | **Review SLA** | ticket in REVIEW for more than 24 h | team lead | `open_reviews` query in the daily reconciliation (hop 8) | reassign or decide | listed until closed |
 | H3 | **Conflict** | same `event_id`, different payload (`R-CONFLICT`) | on-call plus the producer owner | alert, and both payload hashes in the decision record | fix the producer; close the review through H1 | correction event |
 | H4 | **DLQ redrive** | DLQ alarm | on-call | DLQ messages, Lambda `error_type` logs | write down the root cause, deploy the fix, **then** redrive | runbook entry plus a redrive task id |
@@ -171,7 +172,7 @@ Rules for every HITL point:
 | 5b Idempotency | `GetItem(event_id, ConsistentRead)`. A COMPLETED item with the same `payload_sha256` (sha256 of canonical JSON: sorted keys, no whitespace) is skipped, or re-emitted if `emitted=false`. A **different** hash gives MANUAL_REVIEW `R-CONFLICT` plus an alert. |
 | 5c Validate | Schema plus §4 money checks plus reference checks. Invalid payloads are written to `quarantine/<reason>/<event_id>.json` (deterministic key) and get decision REJECT `R-INVALID`. |
 | 5d Load state | `GetItem(ticket_number, ConsistentRead)` from `ticket-state`. |
-| 5e Decide | Apply §5 using `cancellation_timestamp` (never `now()`). Day 2 refund rules, then SageMaker Serverless risk score (Module 8, 5 s timeout, MANUAL_REVIEW `R-NOMODEL` on failure). The decision stores its **pins**: `rules_sha256`, `ref_data_sha256`, `model_version`, `code_version` (Lambda version), `schema_version`. |
+| 5e Decide | Apply §5 using `cancellation_timestamp` (never `now()`). Day 2 refund rules; then, **only for an APPROVE**, the SageMaker Serverless risk score (Module 8): 1 s connect + 2 s read timeout, no retry, MANUAL_REVIEW `R-NOMODEL` on any failure, bands from pinned reference data (`risk_bands`). The decision stores its **pins**: `rules_sha256`, `ref_data_sha256`, `model_version`, `code_version` (Lambda version), `schema_version`. Features, score and class go to Firehose `refund-inference` (`inference/`), never to the logs. |
 | 5f Commit | One `TransactWriteItems`: Put `refund-idempotency` (condition `attribute_not_exists(event_id)`) and Update `ticket-state` (condition `version = :read_version`). If the condition fails, go back to 5b. |
 | 5g Emit | Decision record to Firehose `refund-decisions`, then publish to SNS `refund-notifications`. `decision_id = event_id`, so duplicates are identical. |
 | 5h Mark emitted | Set `emitted=true`. A crash before this point re-emits the **stored** decision; the Lambda never recomputes. |
@@ -180,7 +181,9 @@ Rules for every HITL point:
   - `service = accelya-m7-<learner>-refund-decider`, `boundary = sqs(refund_events)->lambda(refund_decider)`.
   - Messages such as `refund.decided`, `refund.duplicate_skipped`, `refund.conflict`.
   - Keys allowed: `event_id`, `event_type`, `message_id`, `pnr`, `ticket_number`, `decision`, `refund_rule_id`, `attempt`, `duration_ms`, `error_type`. No amounts, no names.
-- **Metrics:** no metric code in the Lambda. Every decision is logged as `refund.decided` with `duration_ms`, and hop 9a turns those lines into metrics.
+  - Module 8 (contract v1.3): `inference.scored` / `inference.failed` with `model_version`, `recommendation`, `inference_ms` and an EMF block.
+- **Metrics:** no metric API calls in the Lambda. Inference metrics come from the inference lines themselves (EMF, contract v1.3); decision metrics from metric filters on `refund.decided` (hop 9a).
+- **Time budget (Module 8):** at most one model call per record (a commit-conflict retry reuses the first score; a committed replay reuses the stored one), so the nominal inference budget is batch size 5 × (1 s connect + 2 s read) = 15 s, inside the 30 s function timeout, which is a sixth of the 180 s visibility timeout. Three time paths: ≥ 1 + 2 + 5 s left → score; 5 to 8 s left → the model is not called (`deadline` → R-NOMODEL), 5 s commit and emit the fallback; under 5 s left before 5d → the record is returned to SQS (`out_of_time`), and FIFO holds the rest of its PNR group.
 - **Settings:** X-Ray active tracing. Timeout 30 s, memory 512 MB. DynamoDB on-demand with PITR on; TTL on idempotency items 90 days (the recovery replay horizon).
 
 ### Hop 6: Firehose to S3
@@ -204,10 +207,9 @@ Rules for every HITL point:
 - **Over-refund check:** approved `refund_amount` per `ticket_number` must never exceed the booking fare. The query returns zero rows on a healthy system.
 - **Settlement:** `SUM(refund_amount)` (`DECIMAL(12,2)`) per `business_date` and `currency` where `decision='APPROVE'`.
 
-### Hop 9a: Custom metrics (metric filters, not EMF)
-- Business metrics come from **CloudWatch metric filters** on the decider's contract-conformant log lines. Namespace: `Accelya/Refunds`.
-- **Why not Embedded Metric Format (EMF):** an EMF record is a JSON log line with an `_aws` block and metric-name keys. Tested against the contract, `check_logs.py` rejects it with 7 violations (5 required keys missing, 2 keys not allowed). Metric filters need no extra code and no contract change.
-- If EMF is ever needed (many metrics, high volume), it is a **contract change**: a PR to `docs/logging-contract.json` (v1.2) that classes `_aws` records as metric records, the same way Lambda platform records are classed.
+### Hop 9a: Custom metrics (metric filters for decisions, EMF for inference)
+- Decision metrics come from **CloudWatch metric filters** on the decider's contract-conformant log lines (table below). Namespace: `Accelya/Refunds`.
+- **Inference metrics use Embedded Metric Format (Module 8, contract v1.3):** the `inference.scored` / `inference.failed` line carries an `_aws` block, so `recommendation_count` (per `recommendation`, and per `model_version` + `recommendation`) and `inference_ms` are created from the line itself. No `PutMetricData`, no extra permission. Contract v1.2 rejected an EMF record; v1.3 allows exactly one shape of it (`docs/LOGGING_CONTRACT.md` §7).
 
 | Metric | Filter pattern | Value | Dimensions | Used by |
 |---|---|---|---|---|
@@ -230,7 +232,7 @@ The patterns were checked with `aws logs test-metric-filter` against sample cont
 | API | `5XXError` > 0; 4XX rate > 5 % over 5 min |
 | Firehose | `DeliveryToS3.DataFreshness` > 900 s |
 | DynamoDB | `SystemErrors` > 0; `ThrottledRequests` > 0 |
-| SageMaker | `Invocation5XXErrors` > 0; `ModelSetupTime` p90 > 4 s |
+| SageMaker | `Invocation5XXErrors` > 0; `ModelSetupTime` p90 > 4 s; EMF `recommendation_count` for `recommendation=no_model` > 0 |
 | Business (hop 9a metrics) | `RefundConflicts` > 0; `ManualReviews` > N per hour; `DeciderErrors` > 0 |
 
 Log retention: 7 days in the labs, 30 in production.
@@ -259,7 +261,7 @@ Log retention: 7 days in the labs, 30 in production.
 | SQS → Lambda | pull (ESM) | async | SQS batch | function role: receive/delete on one queue | partial batch → retry ×5 → DLQ | read from the attribute, on every log line |
 | Lambda → DynamoDB | push | sync | idempotency + ticket-state items | `GetItem`, `TransactWriteItems` on two tables | condition fail → re-read; error → record retried | stored on the item |
 | Lambda → Firehose / SNS | push | sync call, async delivery | decision record | `PutRecordBatch` on 2 streams; `Publish` on 1 topic | error → record retried; re-emit stored decision | field in record, message attribute |
-| Lambda → SageMaker | push | sync, 5 s | features → score | `InvokeEndpoint` on 1 endpoint | MANUAL_REVIEW `R-NOMODEL` | logged with event_id |
+| Lambda → SageMaker | push | sync, 1 s + 2 s | four features → score | `InvokeEndpoint` on 1 endpoint | MANUAL_REVIEW `R-NOMODEL`, no retry | logged with event_id and model_version |
 
 ---
 
@@ -269,7 +271,7 @@ Log retention: 7 days in the labs, 30 in production.
 |---|---|
 | 6 | API `accelya-m6-<learner>-refund-api`; queues `accelya-m6-<learner>-refund-events.fifo` and `…-refund-events-dlq.fifo`; Firehose `accelya-m6-<learner>-refund-archive`; bucket `accelya-m6-<learner>-refund-data-<account-id>` (the SAM template supplies the account id) |
 | 7 | Lambda `accelya-m7-<learner>-refund-decider`; tables `accelya-m7-<learner>-refund-idempotency` and `…-ticket-state`; Firehose `accelya-m7-<learner>-refund-decisions`; topics `accelya-m7-<learner>-refund-notifications` and `…-ops-alerts` |
-| 8 | SageMaker endpoint `accelya-m8-<learner>-refund-risk` |
+| 8 | SageMaker endpoint `accelya-m8-<learner>-refund-risk`; Firehose `accelya-m8-<learner>-refund-inference`; model artefact `s3://…/models/refund-risk/<model_version>/model.tar.gz` |
 | 10 | Glue database `accelya_m10_<learner>` (Glue needs underscores); Athena workgroup `accelya-m10-<learner>`; ECR repo and ECS task `accelya-m10-<learner>-replay` |
 
 The pipeline uses **one** Lambda function, which counts towards the sandbox limit of 10 for the whole course.
@@ -305,7 +307,7 @@ The pipeline uses **one** Lambda function, which counts towards the sandbox limi
 |---|---|
 | 6 | Hops 1–3, event schema, correlation ID, archive (6a) |
 | 7 | Hop 5 (steps 5b–5h), ticket state machine, decisions (6b), SNS, alarms, reviewer channel (H1) |
-| 8 | Step 5e: SageMaker Serverless risk score with a pinned `model_version` |
+| 8 | Step 5e: SageMaker Serverless risk score with a pinned `model_version`, the `R-NOMODEL` fallback, EMF inference metrics (contract v1.3) |
 | 10 | Athena reconciliation, over-refund check and open-review query (H2), replay / dry-run / correction job (H5, H6), golden determinism test |
 
 **Approximate cost** at 60k events/month, excluding SageMaker: about **$1–2/month**. These are list-price estimates.

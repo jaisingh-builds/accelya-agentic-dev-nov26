@@ -1,4 +1,4 @@
-# Logging contract v1.2
+# Logging contract v1.3
 
 Issued on Day 2. Every artefact from Day 2 onwards is reviewed against it, and it is a line item on every HITL review.
 Machine-readable version: `docs/logging-contract.json`. Checker: `python3 day2/scripts/check_logs.py`.
@@ -65,5 +65,26 @@ Need a new key? Open a pull request that edits `logging-contract.json`, bumps `v
 |---|---|---|
 | 1.1 | 2 | Issued. |
 | 1.2 | 7 | Adds `code_version` (the deployed git commit, `^[A-Za-z0-9._-]{1,40}$`). The dead-letter trail standard (Module 7) needs every attempt to say which consumer version processed it; nothing in 1.1 could carry that. |
+| 1.3 | 8 | Adds `model_version`, `recommendation` (`auto_approve`, `manual_review`, `reject_suggested`, `no_model`), `inference_ms`, `recommendation_count` and **one object**, the EMF block `_aws` (§7). `inference.scored` and `inference.failed` lines **must** carry `event_id`, `model_version`, `recommendation`, `inference_ms` (`inference.failed` also `error_type`, `error_code`). Why: a later accuracy regression must be attributable to a model deployment, and the per-recommendation metric must come from the line itself. |
+
+## 7. Metrics from the log line: Embedded Metric Format (v1.3)
+
+A line may carry one `_aws` block. CloudWatch Logs reads it and creates the metric: no `PutMetricData` call, no metrics
+client, no extra permission. The checker allows it only in this shape (`emf` in `logging-contract.json`):
+
+```json
+{"ts": "2026-12-02T05:41:07.512Z", "level": "INFO", "service": "accelya-m8-jai-refund-decider", "correlation_id": "jai-d8-001-WK3DEG",
+ "boundary": "sqs(refund_events)->lambda(refund_decider)", "message": "inference.scored", "event_id": "evt-WK3DEG-01",
+ "recommendation": "manual_review", "model_version": "refund-risk-v1", "inference_ms": 23.4, "recommendation_count": 1,
+ "_aws": {"Timestamp": 1796189467512, "CloudWatchMetrics": [{"Namespace": "Accelya/Refunds",
+          "Dimensions": [["recommendation"], ["model_version", "recommendation"]],
+          "Metrics": [{"Name": "recommendation_count", "Unit": "Count"}, {"Name": "inference_ms", "Unit": "Milliseconds"}]}]}}
+```
+
+- Namespace `Accelya/<Name>`. Metric names and units only from the contract: `recommendation_count` (Count), `inference_ms` (Milliseconds).
+- Every metric named in `_aws` must have a number on the line; every dimension a string on the line.
+- **Dimensions only from low-cardinality keys:** `recommendation`, `model_version`. Never `event_id`, `pnr` or
+  `correlation_id`: each distinct value would create a new metric, billed every month.
+- The line is still a normal contract line: required keys, value rules, 2 KB, no payloads. The features and the score never go in a log line.
 
 > **No nulls.** If a key has no value, leave it out. `"error_type": null` or `"pnr": null` is non-conformant.
