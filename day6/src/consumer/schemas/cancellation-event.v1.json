@@ -1,6 +1,104 @@
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
   "title": "cancellation-event v1",
-  "description": "Lab 2: write this schema. Start from docs/REFERENCE_ARCHITECTURE.md section 3 and day6/data/schema_cases.json. (Draft-04: 'required' needs at least one entry, so the starter has none.)",
-  "type": "object"
+  "description": "Contract for a cancellation event on POST /v1/cancellations. Used as the API Gateway request model (draft-04) and the consumer's validator. Minor versions (1.x) may add optional fields; a breaking change is a new major schema.",
+  "type": "object",
+  "required": [
+    "event_id",
+    "event_type",
+    "schema_version",
+    "pnr",
+    "ticket_number",
+    "airline_code",
+    "fare_class",
+    "od_pair",
+    "journey_date",
+    "departure_status",
+    "no_show_flag",
+    "fare_amount",
+    "currency",
+    "cancellation_timestamp"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt-[A-Za-z0-9]+-[0-9]+$",
+      "description": "Unique id for dedup, e.g. evt-QX7P2L-01. SQS deduplication id."
+    },
+    "event_type": {
+      "type": "string",
+      "enum": ["cancellation"],
+      "description": "Only 'cancellation' is accepted on this route; refunds/no-shows are other routes."
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "description": "1.x only. A 2.0 is a breaking change and belongs on a new contract."
+    },
+    "pnr": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{6}$",
+      "description": "Passenger Name Record: exactly 6 upper-case alphanumerics. SQS message group."
+    },
+    "ticket_number": {
+      "type": "string",
+      "pattern": "^[0-9]{3}-[0-9]{10}$",
+      "description": "3-digit airline prefix, hyphen, 10 digits."
+    },
+    "airline_code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{2}$",
+      "description": "2-char IATA code; digits allowed (6E for IndiGo)."
+    },
+    "fare_class": {
+      "type": "string",
+      "pattern": "^[A-Z]{1}$",
+      "description": "Single upper-case booking class letter."
+    },
+    "od_pair": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}-[A-Z]{3}$",
+      "description": "Origin-destination, two 3-letter IATA airport codes with a hyphen."
+    },
+    "journey_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Travel date, ISO YYYY-MM-DD."
+    },
+    "departure_status": {
+      "type": "string",
+      "enum": ["scheduled", "departed"],
+      "description": "Whether the flight had departed at cancellation time; drives refund rules."
+    },
+    "no_show_flag": {
+      "type": "boolean",
+      "description": "True if the passenger did not board. A boolean, never a string."
+    },
+    "fare_amount": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]{2}$",
+      "description": "Money as a string with exactly 2 decimals (e.g. \"8450.00\"). Not a JSON number: no float errors, no thousands separators."
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency code, upper-case (INR)."
+    },
+    "cancellation_timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "description": "When the cancellation happened, UTC with a trailing Z."
+    },
+    "passenger_name": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Optional. PII: transported for the archive, never logged."
+    },
+    "contact_email": {
+      "type": "string",
+      "maxLength": 254,
+      "description": "Optional. PII: transported for the archive, never logged."
+    }
+  },
+  "additionalProperties": true
 }
