@@ -7,16 +7,78 @@ Check every AWS claim the assistant made (docs, not memory). `docs/HITL_REVIEW_T
 
 ## The two variants
 
-**A. Direct Consumer.** One Lambda on `refund-events.fifo` (batch 10). `handler()` archives the batch (5a), then
-`SqsFifoPartialProcessor(skip_group_on_error=True)` calls `record_handler()` per record: validate (5c) → idempotency
-(5b) → load booking + ticket (5d) → `decide()` (5e) → `TransactWriteItems` commit (5f) → emit (5g) → mark emitted (5h).
-Any exception re-raises, so that record and the rest of its PNR group are returned to the queue.
-Resources: FIFO queue + DLQ (maxReceiveCount 5), 1 Lambda, 2 DynamoDB tables, 2 Firehose streams, SNS topic, S3.
+### A. Direct Consumer (one Lambda, steps called in order)
 
-**B. Orchestrator.** One Lambda on the FIFO queue calls `StartExecution` per record; a Step Functions state machine runs
-Validate → Idempotency → LoadState → Decide → Commit → Emit → MarkEmitted, each a Lambda task or a direct DynamoDB/SNS
-integration, with Retry/Catch per state. Resources: everything in A plus a state machine, its IAM role, about 6 step
-Lambdas and its execution logging.
+```python
+processor = SqsFifoPartialProcessor(skip_group_on_error=True)       # a failed record holds back its PNR group
+processor.raise_on_entire_batch_failure = False
+
+@logger.inject_lambda_context(clear_state=True)
+def handler(event, context):
+    try:
+        archive.archive_batch(firehose, CFG.archive_stream, raw_lines(event["Records"]))   # 5a: every raw record first
+    except ArchiveError:
+        log_error("batch.archive_failed"); raise                     # nothing decided: whole batch comes back
+    return process_partial_response(event, record_handler, processor, context)
+
+def record_handler(record):
+    cid = correlation_id_from_attributes(record)                     # never from the body
+    attempt = int(record["attributes"]["ApproximateReceiveCount"])
+    try:
+        event, err = contract.validate(record["body"], VALIDATE)     # 5c
+        if err:
+            return reject_or_quarantine(err, record)                 # R-INVALID, no retry
+        contract.check_version(event, CFG.accepted_versions)
+        seen = store.get_idempotency(event["event_id"])              # 5b
+        if seen:
+            return conflict_or_skip_or_reemit(seen, event)
+        booking = REF.booking(event["ticket_number"])                # 5d: BookingNotFound is retryable
+        ticket = store.get_ticket(event["ticket_number"])
+        d = decide.decide(event, ticket, booking, REF)               # 5e: pure
+        store.commit(event, d, ticket["version"])                    # 5f: TransactWriteItems, version check
+        emitter.emit(record_for(event, d))                           # 5g: Firehose decisions + SNS
+        store.mark_emitted(event["event_id"])                        # 5h
+        log_info("refund.decided", decision=d.decision, refund_rule_id=d.refund_rule_id)
+    except Exception as exc:
+        last = attempt == CFG.max_receive
+        log_error("event.dead_lettering" if last else "event.retrying", error_type=type(exc).__name__)
+        raise                                                        # record + rest of its PNR go back to SQS
+```
+
+Resources: SQS FIFO queue + DLQ (maxReceiveCount 5), event source mapping (batch 10), 1 Lambda + role, DynamoDB
+`refund-idempotency` and `ticket-state`, Firehose `refund-archive` and `refund-decisions`, SNS topic, S3 bucket
+(quarantine/, archive/, decisions/), CloudWatch alarm on the DLQ.
+
+### B. Orchestrator (queue Lambda starts one Step Functions execution per event)
+
+```python
+# 1. Starter Lambda on the FIFO queue
+def handler(event, context):
+    archive.archive_batch(firehose, CFG.archive_stream, raw_lines(event["Records"]))       # 5a
+    for record in event["Records"]:
+        sfn.start_execution(stateMachineArn=CFG.state_machine,
+                            name=record["messageId"],                # one execution per message
+                            input=json.dumps({"body": record["body"],
+                                              "correlation_id": correlation_id_from_attributes(record),
+                                              "message_id": record["messageId"]}))
+    return {"batchItemFailures": []}                                 # SQS deletes the batch now
+
+# 2. State machine (Amazon States Language, sketched)
+StartAt: Validate
+Validate:    Task lambda:validate      Catch: invalid  -> Quarantine         Next: Idempotency
+Idempotency: Task dynamodb:getItem     Choice: seen    -> SkipOrReemit       Next: LoadState
+LoadState:   Task lambda:load_state    Retry: BookingNotFound x5, backoff    Next: Decide
+Decide:      Task lambda:decide        (pure)                                Next: Commit
+Commit:      Task lambda:commit        Retry: CommitConflict x3              Next: Emit
+Emit:        Task lambda:emit          (Firehose + SNS)                      Next: MarkEmitted
+MarkEmitted: Task dynamodb:updateItem                                        End: true
+Any state:   Catch: States.ALL -> DeadLetter   (own DLQ / alarm: the SQS DLQ never sees it)
+# correlation_id travels in the state input and must be copied into every step's log lines
+```
+
+Resources: everything in A, plus a Step Functions state machine (Standard) + its IAM role, about 6 step Lambdas + roles,
+the state machine's CloudWatch log group, and a separate dead-letter path (queue or table) plus alarm for failed
+executions.
 
 ## Scores
 
