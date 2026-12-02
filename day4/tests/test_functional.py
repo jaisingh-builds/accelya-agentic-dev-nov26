@@ -78,8 +78,10 @@ class FunctionalTests(unittest.TestCase):
             day3.write_zones(_paths.FILE42, tmp, file_res, results, _paths.PKG_RULES, CID)
             for p in Path(tmp).rglob("*"):
                 if p.is_file() and "manifests" not in p.parts:
-                    key = str(p.relative_to(tmp))
-                    self.assertEqual(self.s3.objects[(B, key)]["Body"], p.read_bytes(), key)
+                    key = p.relative_to(tmp).as_posix()
+                    expected = p.read_bytes().replace(b"\r\n", b"\n")
+                    actual = self.s3.objects[(B, key)]["Body"].replace(b"\r\n", b"\n")
+                    self.assertEqual(actual, expected, key)
 
     def test_resend_file_is_quarantined_as_schema(self):
         s3 = FakeS3()

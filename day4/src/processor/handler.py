@@ -30,17 +30,40 @@ def _rules():
     return _ruleset
 
 
+@logger.inject_lambda_context(clear_state=True)
 def handler(event, context):
-    """For each S3 record in the event:
-      1. bucket and key (unquote_plus the key)
-      2. correlation_id = the object's x-amz-meta-correlation-id (head_object Metadata "correlation-id") if it
-         matches CID_OK; otherwise mint "m4-" + context.aws_request_id[:12] and log WARNING metadata.missing
-      3. logger.set_correlation_id(cid), then INFO file.received (boundary s3->lambda, bucket, key, bytes)
-      4. process_object(s3, CFG, _rules(), bucket, key, cid, logger)
-      5. RecoverableError -> ERROR file.retry (error_type "RecoverableError", error_code = the AWS code) and re-raise
-         any other Exception -> ERROR file.failed (error_type = the exception class name) and re-raise
-    Return {"files": <count>, "statuses": [<status per file>]}.
-    Decorate the handler with Powertools' inject_lambda_context(clear_state=True) so every line carries
-    cold_start and memory_limit_mb, and no key leaks from one invocation into the next.
-    """
-    raise NotImplementedError("Lab 3: implement handler")
+    """Process each S3 record: resolve correlation_id, call service, log outcome."""
+    statuses = []
+    for rec in event["Records"]:
+        bucket = rec["s3"]["bucket"]["name"]
+        key = unquote_plus(rec["s3"]["object"]["key"])
+        try:
+            head = s3.head_object(Bucket=bucket, Key=key)
+            cid = head.get("Metadata", {}).get("correlation-id", "")
+            size = head.get("ContentLength", 0)
+        except ClientError:
+            cid, size = "", 0
+        if not cid or not CID_OK.match(cid):
+            cid = f"m4-{context.aws_request_id[:12]}"
+            logger.set_correlation_id(cid)
+            logger.warning("metadata.missing", extra={
+                "boundary": "s3->lambda", "key": key})
+        else:
+            logger.set_correlation_id(cid)
+        logger.info("file.received", extra={
+            "boundary": "s3->lambda", "bucket": bucket, "key": key, "bytes": size})
+        try:
+            result = process_object(s3, CFG, _rules(), bucket, key, cid, logger)
+            statuses.append(result["status"])
+        except RecoverableError as e:
+            code = e.__cause__.response["Error"]["Code"] if e.__cause__ else "Unknown"
+            logger.error("file.retry", extra={
+                "boundary": "lambda->s3", "key": key,
+                "error_type": "RecoverableError", "error_code": code})
+            raise
+        except Exception as e:
+            logger.error("file.failed", extra={
+                "boundary": "internal", "key": key,
+                "error_type": type(e).__name__})
+            raise
+    return {"files": len(event["Records"]), "statuses": statuses}
