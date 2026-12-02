@@ -1,21 +1,100 @@
-"""Lambda entry point for the refund-events FIFO queue (Module 6). Lab 3: you write this with your assistant.
+"""Lambda entry point for the refund-events FIFO queue (Module 6)."""
+import secrets
 
-Prompt: day6/prompts/m6-prompts.md, Part B. Contract for the file:
-  - module-level: CFG = load_config(); logger = build_logger(...); firehose = boto3.client("firehose");
-                  VALIDATE = load_validator(CFG.schema_path)
-  - handler(event, context), decorated with @logger.inject_lambda_context(clear_state=True)
-  - per batch:  archive EVERY raw record with archive.archive_batch BEFORE any other logic; if it raises, log
-                batch.archive_failed (ERROR, error_type) and re-raise
-  - per record: correlation_id from messageAttributes.correlation_id (never from the body), else mint m6-...
-                and log correlation_id.missing (WARNING)
-                contract.validate -> malformed: log event.rejected (WARNING, error_code), do NOT raise
-                contract.check_version -> unsupported: log event.unsupported_version (ERROR) and RAISE
-                otherwise log event.accepted with event_id, event_type, pnr, ticket_number, message_id
-  - partial batch: SqsFifoPartialProcessor(skip_group_on_error=True) + process_partial_response, with the processor's
-                raise_on_entire_batch_failure set to False (return the failures even when every record failed)
-Tests: python3 day6/tests/run_tests.py
-"""
+import boto3
+from aws_lambda_powertools.utilities.batch import (
+    SqsFifoPartialProcessor,
+    process_partial_response,
+)
+
+from archive import archive_batch, archive_line
+from config import load_config
+from contract import UnsupportedSchemaVersion, check_version, load_validator, validate
+from log import build_logger
+
+CFG = load_config()
+logger = build_logger(service=CFG.service, learner_id=CFG.learner_id)
+firehose = boto3.client("firehose")
+VALIDATE = load_validator(CFG.schema_path)
+
+processor = SqsFifoPartialProcessor(skip_group_on_error=True)
+processor.raise_on_entire_batch_failure = False
+
+_BOUNDARY = "sqs(refund_events)->lambda(refund_consumer)"
+_batch_cids = {}
+_minted_mids = set()
 
 
+def _extract_cid(record):
+    attrs = record.get("messageAttributes", {})
+    cid_attr = attrs.get("correlation_id", {})
+    cid = cid_attr.get("stringValue")
+    if cid:
+        return cid, False
+    return "m6-" + secrets.token_hex(6), True
+
+
+def _process_record(record):
+    mid = record["messageId"]
+    cid = _batch_cids[mid]
+    logger.append_keys(correlation_id=cid)
+
+    if mid in _minted_mids:
+        logger.warning("correlation_id.missing",
+                        message_id=mid, boundary=_BOUNDARY)
+
+    body = record["body"]
+    event, error_code = validate(body, VALIDATE)
+
+    if error_code:
+        logger.warning("event.rejected",
+                        error_code=error_code, message_id=mid,
+                        boundary=_BOUNDARY)
+        return
+
+    try:
+        check_version(event, CFG.accepted_versions)
+    except UnsupportedSchemaVersion as exc:
+        logger.error("event.unsupported_version",
+                      error_type="UnsupportedSchemaVersion",
+                      error_code=str(exc), message_id=mid,
+                      boundary=_BOUNDARY)
+        raise
+
+    logger.info("event.accepted",
+                 event_id=event["event_id"],
+                 event_type=event["event_type"],
+                 pnr=event["pnr"],
+                 ticket_number=event["ticket_number"],
+                 message_id=mid,
+                 boundary=_BOUNDARY)
+
+
+@logger.inject_lambda_context(clear_state=True)
 def handler(event, context):
-    raise NotImplementedError("Lab 3: implement handler")
+    records = event["Records"]
+
+    _batch_cids.clear()
+    _minted_mids.clear()
+    for rec in records:
+        cid, minted = _extract_cid(rec)
+        _batch_cids[rec["messageId"]] = cid
+        if minted:
+            _minted_mids.add(rec["messageId"])
+
+    logger.append_keys(correlation_id=_batch_cids[records[0]["messageId"]])
+
+    lines = [archive_line(rec, _batch_cids[rec["messageId"]]) for rec in records]
+    try:
+        archive_batch(firehose, CFG.archive_stream, lines)
+    except Exception as exc:
+        logger.error("batch.archive_failed",
+                      error_type=type(exc).__name__,
+                      record_count=len(records),
+                      boundary=_BOUNDARY)
+        raise
+
+    logger.info("batch.archived",
+                 record_count=len(records), boundary=_BOUNDARY)
+
+    return process_partial_response(event, _process_record, processor, context)
