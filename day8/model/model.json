@@ -1,0 +1,23 @@
+{
+ "model_name": "refund-risk",
+ "model_version": "refund-risk-v1",
+ "type": "logistic_regression",
+ "features": [
+  "amount_ratio",
+  "log_hours",
+  "family_business",
+  "family_saver"
+ ],
+ "coef": [
+  3.375784,
+  -0.906532,
+  0.558811,
+  -0.429973
+ ],
+ "intercept": -0.770215,
+ "training": {
+  "data": "synthetic, seed 8, 20000 rows (16000 train / 4000 test)",
+  "test_auc": 0.8441,
+  "positive_rate": 0.0369
+ }
+}

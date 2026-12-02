@@ -1,0 +1,319 @@
+{
+ "_note": "Golden cases for day8/src/decider/risk.py (Lab 3). Thresholds: ref/policy.json (INR 50000.00, USD 600.00; risk_bands 0.35 / 0.70). A score given as a string (\"nan\") is passed as float(score). Don't edit: fix risk.py.",
+ "base_event": {
+  "event_id": "evt-RSK001-01",
+  "event_type": "cancellation",
+  "schema_version": "1.0",
+  "pnr": "RSK001",
+  "ticket_number": "098-7700000999",
+  "airline_code": "AI",
+  "fare_class": "Y",
+  "od_pair": "DEL-BOM",
+  "journey_date": "2026-12-15",
+  "departure_status": "scheduled",
+  "no_show_flag": false,
+  "fare_amount": "10000.00",
+  "currency": "INR",
+  "cancellation_timestamp": "2026-12-05T00:00:00Z"
+ },
+ "base_booking": {
+  "pnr": "RSK001",
+  "airline_code": "AI",
+  "fare_class": "Y",
+  "fare_amount": "10000.00",
+  "currency": "INR",
+  "od_pair": "DEL-BOM",
+  "journey_date": "2026-12-15"
+ },
+ "cases": [
+  {
+   "id": "f1_flex_ten_days_out",
+   "kind": "features",
+   "event": {},
+   "booking": {},
+   "refund_amount": "10000.00",
+   "why": "FLEX: 10000 / 50000 = 0.2; 240 h before the departure day: ln(1 + 240) = 5.4848",
+   "expect": {
+    "amount_ratio": 0.2,
+    "log_hours": 5.4848,
+    "family_business": 0,
+    "family_saver": 0
+   }
+  },
+  {
+   "id": "f2_saver_flag",
+   "kind": "features",
+   "event": {
+    "fare_class": "K",
+    "cancellation_timestamp": "2026-12-14T00:00:00Z"
+   },
+   "booking": {
+    "fare_class": "K"
+   },
+   "refund_amount": "7500.00",
+   "why": "SAVER: family_saver 1; 7500 / 50000 = 0.15; 24 h: ln(25) = 3.2189",
+   "expect": {
+    "amount_ratio": 0.15,
+    "log_hours": 3.2189,
+    "family_business": 0,
+    "family_saver": 1
+   }
+  },
+  {
+   "id": "f3_business_usd",
+   "kind": "features",
+   "event": {
+    "fare_class": "J",
+    "currency": "USD",
+    "fare_amount": "450.00",
+    "cancellation_timestamp": "2026-12-14T18:00:00Z"
+   },
+   "booking": {
+    "fare_class": "J",
+    "currency": "USD",
+    "fare_amount": "450.00"
+   },
+   "refund_amount": "450.00",
+   "why": "BUSINESS in USD: the USD threshold 600: 450 / 600 = 0.75; 6 h: ln(7) = 1.9459",
+   "expect": {
+    "amount_ratio": 0.75,
+    "log_hours": 1.9459,
+    "family_business": 1,
+    "family_saver": 0
+   }
+  },
+  {
+   "id": "f4_after_departure_day_started",
+   "kind": "features",
+   "event": {
+    "cancellation_timestamp": "2026-12-15T09:00:00Z"
+   },
+   "booking": {},
+   "refund_amount": "10000.00",
+   "why": "cancelled 9 h AFTER 00:00Z of the departure day: hours floored at 0, ln(1 + 0) = 0.0",
+   "expect": {
+    "amount_ratio": 0.2,
+    "log_hours": 0.0,
+    "family_business": 0,
+    "family_saver": 0
+   }
+  },
+  {
+   "id": "f5_half_an_hour",
+   "kind": "features",
+   "event": {
+    "cancellation_timestamp": "2026-12-14T23:30:00Z"
+   },
+   "booking": {},
+   "refund_amount": "10000.00",
+   "why": "30 minutes = 0.5 h: ln(1.5) = 0.4055 (hours are not rounded before the log)",
+   "expect": {
+    "amount_ratio": 0.2,
+    "log_hours": 0.4055,
+    "family_business": 0,
+    "family_saver": 0
+   }
+  },
+  {
+   "id": "f6_ratio_rounded_4dp_booking_date",
+   "kind": "features",
+   "event": {
+    "fare_class": "C",
+    "journey_date": "2026-12-20"
+   },
+   "booking": {
+    "fare_class": "C",
+    "fare_amount": "33333.33"
+   },
+   "refund_amount": "33333.33",
+   "why": "33333.33 / 50000 = 0.6666666 -> 0.6667; the BOOKING's journey_date (12-15) is the truth, not the event's (12-20): 240 h",
+   "expect": {
+    "amount_ratio": 0.6667,
+    "log_hours": 5.4848,
+    "family_business": 1,
+    "family_saver": 0
+   }
+  },
+  {
+   "id": "r1_auto_approve_0_0",
+   "kind": "recommend",
+   "score": 0.0,
+   "why": "the lowest score",
+   "expect": "auto_approve"
+  },
+  {
+   "id": "r2_auto_approve_0_349999",
+   "kind": "recommend",
+   "score": 0.349999,
+   "why": "just below manual_review 0.35",
+   "expect": "auto_approve"
+  },
+  {
+   "id": "r3_manual_review_0_35",
+   "kind": "recommend",
+   "score": 0.35,
+   "why": "exactly 0.35: manual_review starts AT the threshold",
+   "expect": "manual_review"
+  },
+  {
+   "id": "r4_manual_review_0_5",
+   "kind": "recommend",
+   "score": 0.5,
+   "why": "inside the band",
+   "expect": "manual_review"
+  },
+  {
+   "id": "r5_manual_review_0_699999",
+   "kind": "recommend",
+   "score": 0.699999,
+   "why": "just below reject_suggested 0.70",
+   "expect": "manual_review"
+  },
+  {
+   "id": "r6_reject_suggested_0_7",
+   "kind": "recommend",
+   "score": 0.7,
+   "why": "exactly 0.70: reject_suggested starts AT the threshold",
+   "expect": "reject_suggested"
+  },
+  {
+   "id": "r7_reject_suggested_1_0",
+   "kind": "recommend",
+   "score": 1.0,
+   "why": "the highest score",
+   "expect": "reject_suggested"
+  },
+  {
+   "id": "r8_negative_is_no_model",
+   "kind": "recommend",
+   "score": -0.1,
+   "why": "a negative score is broken, not low risk: never auto_approve",
+   "expect": "no_model"
+  },
+  {
+   "id": "r9_above_one_is_no_model",
+   "kind": "recommend",
+   "score": 1.5,
+   "why": "a probability can't exceed 1: broken, not high risk",
+   "expect": "no_model"
+  },
+  {
+   "id": "r10_nan_is_no_model",
+   "kind": "recommend",
+   "score": "nan",
+   "why": "NaN compares false with everything: check it first",
+   "expect": "no_model"
+  },
+  {
+   "id": "a_auto_approve",
+   "kind": "apply",
+   "decision": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-FLEX",
+    "refund_amount": "10000.00",
+    "new_state": "REFUNDED"
+   },
+   "recommendation": "auto_approve",
+   "why": "auto_approve leaves decide()'s APPROVE exactly as it was",
+   "expect": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-FLEX",
+    "refund_amount": "10000.00",
+    "new_state": "REFUNDED"
+   }
+  },
+  {
+   "id": "a_manual_review",
+   "kind": "apply",
+   "decision": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-FLEX",
+    "refund_amount": "10000.00",
+    "new_state": "REFUNDED"
+   },
+   "recommendation": "manual_review",
+   "why": "held for a human, the proposed amount kept for the reviewer",
+   "expect": {
+    "decision": "MANUAL_REVIEW",
+    "refund_rule_id": "R-RISK",
+    "refund_amount": "10000.00",
+    "new_state": "REVIEW"
+   }
+  },
+  {
+   "id": "a_reject_suggested",
+   "kind": "apply",
+   "decision": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-FLEX",
+    "refund_amount": "10000.00",
+    "new_state": "REFUNDED"
+   },
+   "recommendation": "reject_suggested",
+   "why": "the model never refuses a refund: a human does",
+   "expect": {
+    "decision": "MANUAL_REVIEW",
+    "refund_rule_id": "R-RISKHIGH",
+    "refund_amount": "10000.00",
+    "new_state": "REVIEW"
+   }
+  },
+  {
+   "id": "a_no_model",
+   "kind": "apply",
+   "decision": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-FLEX",
+    "refund_amount": "10000.00",
+    "new_state": "REFUNDED"
+   },
+   "recommendation": "no_model",
+   "why": "no score: never approve blind",
+   "expect": {
+    "decision": "MANUAL_REVIEW",
+    "refund_rule_id": "R-NOMODEL",
+    "refund_amount": "10000.00",
+    "new_state": "REVIEW"
+   }
+  },
+  {
+   "id": "a_approve",
+   "kind": "apply",
+   "decision": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-FLEX",
+    "refund_amount": "10000.00",
+    "new_state": "REFUNDED"
+   },
+   "recommendation": "approve",
+   "why": "an unknown recommendation is a bug: raise, don't guess",
+   "expect": {
+    "error": "ValueError"
+   }
+  },
+  {
+   "id": "s1_approve_is_scored",
+   "kind": "should_score",
+   "decision": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-FLEX",
+    "refund_amount": "10000.00",
+    "new_state": "REFUNDED"
+   },
+   "why": "an APPROVE is the only decision the model can change",
+   "expect": true
+  },
+  {
+   "id": "s2_highvalue_is_not",
+   "kind": "should_score",
+   "decision": {
+    "decision": "MANUAL_REVIEW",
+    "refund_rule_id": "R-HIGHVALUE",
+    "refund_amount": "55000.00",
+    "new_state": "REVIEW"
+   },
+   "why": "already a review: a model call would cost money and change nothing",
+   "expect": false
+  }
+ ]
+}

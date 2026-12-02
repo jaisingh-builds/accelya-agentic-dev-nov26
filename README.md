@@ -148,6 +148,25 @@ bash day7/scripts/cleanup_day7.sh $L
 
 The logging contract is now **v1.2**: `code_version` (the deployed commit) is allowed, and the decider puts it on every line.
 
+## Day 8 in one screen
+
+```bash
+source .venv/bin/activate && source day1/scripts/env.sh <your-id>
+git checkout main && git pull && git checkout -b day8-$L
+
+# Every Day 8 command, in lab order: day8/LABS.md
+python3 day8/tests/run_tests.py                               # decide 24/24 (given), risk 0/23, decider 9/35 -> 23/23 and 35/35 after Labs 3-4
+export AWS_PROFILE=accelya && source day8/scripts/env.sh $L   # sets S (+ API, KEY, Q, INBOX, B, FN, EP, MV)
+(cd day8 && python3 scripts/render_template.py && sam build -t template.rendered.yaml && sam deploy --stack-name $S $F --parameter-overrides LearnerId=$L CodeVersion=$(git rev-parse --short HEAD))
+python3 day8/scripts/publish_model.py                         # Lab 2: the model artefact, once per version
+#   then deploy again with ModelVersion=refund-risk-v1 added to --parameter-overrides: the SageMaker Serverless endpoint
+python3 day8/scripts/publish_events.py --run $L-d8-001        # 7 stories: scored, held, rules-only, a replay
+bash day8/scripts/cleanup_day8.sh $L                          # deletes the endpoint too (the sandbox allows one)
+```
+
+The logging contract is now **v1.3**: `model_version`, `recommendation`, `inference_ms` and one Embedded Metric Format block (`_aws`)
+are allowed, so the per-recommendation metric comes from the log line itself.
+
 ## Layout
 
 | Path | What |
@@ -158,7 +177,7 @@ The logging contract is now **v1.2**: `code_version` (the deployed commit) is al
 | `docs/LOGGING_CONTRACT.md` | The logging standard every artefact is reviewed against (from Day 2) |
 | `docs/REFERENCE_ARCHITECTURE.md` | The agreed refund-pipeline architecture (Day 2) that Modules 6–10 build on; diagram in `docs/reference-architecture.png` |
 | `glossary/airline.md` | Airline vocabulary |
-| `day1/` … `day7/` | Per-module code, data, prompts, scripts, tests |
+| `day1/` … `day8/` | Per-module code, data, prompts, scripts, tests |
 | `slides/` | Day slides (pptx + pdf) |
 
 ## Rules of the road
