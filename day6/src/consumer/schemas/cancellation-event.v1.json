@@ -1,6 +1,32 @@
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
   "title": "cancellation-event v1",
-  "description": "Lab 2: write this schema. Start from docs/REFERENCE_ARCHITECTURE.md section 3 and day6/data/schema_cases.json. (Draft-04: 'required' needs at least one entry, so the starter has none.)",
-  "type": "object"
+  "description": "Cancellation event contract, schema 1.x. API Gateway request model and consumer validator. A 1.x minor may add optional fields (additionalProperties is not false); a 2.0 needs a new schema file.",
+  "type": "object",
+  "required": [
+    "event_id", "event_type", "schema_version", "pnr", "ticket_number", "airline_code",
+    "fare_class", "od_pair", "journey_date", "departure_status", "no_show_flag",
+    "fare_amount", "currency", "cancellation_timestamp"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,40}$" },
+    "event_type": { "type": "string", "enum": ["cancellation"] },
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "pnr": { "type": "string", "pattern": "^[A-Z0-9]{6}$" },
+    "ticket_number": { "type": "string", "pattern": "^[0-9]{3}-[0-9]{10}$" },
+    "airline_code": { "type": "string", "pattern": "^[A-Z0-9]{2}$" },
+    "fare_class": { "type": "string", "pattern": "^[A-Z]{1,2}$" },
+    "od_pair": { "type": "string", "pattern": "^[A-Z]{3}-[A-Z]{3}$" },
+    "journey_date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "departure_status": { "type": "string", "enum": ["scheduled", "departed"] },
+    "no_show_flag": { "type": "boolean" },
+    "fare_amount": { "type": "string", "pattern": "^[0-9]{1,9}\\.[0-9]{2}$" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "cancellation_timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "passenger_name": { "type": "string", "maxLength": 100 },
+    "contact_email": { "type": "string", "maxLength": 254 }
+  }
 }
