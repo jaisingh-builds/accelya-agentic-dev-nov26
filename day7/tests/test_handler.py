@@ -215,7 +215,7 @@ class DeciderTests(unittest.TestCase):
         pii.close()
         r = subprocess.run([sys.executable, str(CHECKER), f.name, "--pii", pii.name], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout[-800:])
-        self.assertIn("v1.2", r.stdout)
+        self.assertRegex(r.stdout, r"v1\.[2-9]", "contract v1.2 or later (v1.3 adds the Module 8 keys)")
 
 
 if __name__ == "__main__":
