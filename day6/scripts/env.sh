@@ -2,6 +2,11 @@
 #     source day6/scripts/env.sh <your-id>
 # Reuses Day 1's setup (profile, region, L, F, ACCT), then reads the Day 6 stack's outputs (empty before the deploy).
 . day1/scripts/env.sh "$1" >/dev/null || return 1 2>/dev/null
+# dheeraj: Day 1's setup picks 'accelya' (expired); use the AI sandbox profile and re-read the account.
+export AWS_PROFILE="${D6_PROFILE:-accelya-ai}"
+export MSYS_NO_PATHCONV=1 PYTHONUTF8=1      # Git Bash: keep /aws/... paths, print UTF-8
+ACCT=$(aws sts get-caller-identity --query Account --output text 2>/dev/null) || ACCT="<acct>"
+export ACCT
 export S="accelya-m6-${L}"
 _out() { aws cloudformation describe-stacks --stack-name "$S" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text 2>/dev/null; }
 export API=$(_out ApiUrl) Q=$(_out QueueUrl) DLQ=$(_out DlqUrl) DLQ_ARN=$(_out DlqArn)

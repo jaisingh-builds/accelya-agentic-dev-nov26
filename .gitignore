@@ -17,3 +17,13 @@ trainer-only/
 day6/template.rendered.yaml
 day7/template.rendered.yaml
 day7/runs/
+# IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.vscode/
+*.code-workspace
+# Windows / OneDrive folder settings
+desktop.ini
