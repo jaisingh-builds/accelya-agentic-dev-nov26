@@ -1,0 +1,445 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Accelya M7 - the refund decider (docs/REFERENCE_ARCHITECTURE.md hop 5, steps 5a-5h): Day 6's API, FIFO queue,
+  DLQ and archive, plus DynamoDB idempotency + ticket state, the decisions stream (6b), SNS notifications with a
+  MANUAL_REVIEW inbox, ops alerts and the alarms (hop 9). One stack per learner: accelya-m7-<id>.
+  Deploy the RENDERED template: python3 scripts/render_template.py inlines the event schema into the API model.
+
+Parameters:
+  LearnerId:
+    Type: String
+    AllowedPattern: '^[a-z0-9-]{2,20}$'
+  CodeVersion:
+    Type: String
+    Default: local
+    AllowedPattern: '^[A-Za-z0-9._-]{1,40}$'
+    Description: the git commit being deployed (git rev-parse --short HEAD). On every log line and decision record.
+  AcceptedSchemaVersions:
+    Type: String
+    Default: '1.0,1.1'
+    Description: schema_version values the decider processes (Day 6 Lab 4 ended with 1.0 and 1.1)
+  MaxReceiveCount:
+    Type: Number
+    Default: 5
+    Description: ONE value for the queue's redrive policy and the decider's last-attempt check
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    Timeout: 5
+    MemorySize: 512
+
+Resources:
+  # ---------- storage: archive (6a), decisions (6b), quarantine (5c) ----------
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'accelya-m7-${LearnerId}-refund-data-${AWS::AccountId}'
+      OwnershipControls: {Rules: [{ObjectOwnership: BucketOwnerEnforced}]}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      LifecycleConfiguration:          # retention decided up front (Day 6), plus decisions and quarantine
+        Rules:
+          - Id: archive-kept-tiered
+            Status: Enabled
+            Prefix: archive/
+            Transitions:
+              - {StorageClass: STANDARD_IA, TransitionInDays: 30}
+              - {StorageClass: GLACIER_IR, TransitionInDays: 90}
+          - Id: decisions-kept-tiered    # the audit trail of every decision: kept like the archive
+            Status: Enabled
+            Prefix: decisions/
+            Transitions:
+              - {StorageClass: STANDARD_IA, TransitionInDays: 30}
+              - {StorageClass: GLACIER_IR, TransitionInDays: 90}
+          - Id: quarantine-30-days       # reference doc: quarantine 30 days
+            Status: Enabled
+            Prefix: quarantine/
+            ExpirationInDays: 30
+          - Id: firehose-errors-30-days
+            Status: Enabled
+            Prefix: firehose-errors/
+            ExpirationInDays: 30
+  DataBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DataBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyNonTls
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt DataBucket.Arn, !Sub '${DataBucket.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': 'false'}}
+  FirehoseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'accelya-m7-${LearnerId}-firehose-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: firehose.amazonaws.com}, Action: 'sts:AssumeRole',
+                     Condition: {StringEquals: {'sts:ExternalId': !Ref 'AWS::AccountId'}}}]
+      Policies:
+        - PolicyName: write-archive-and-decisions-only
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['s3:PutObject', 's3:AbortMultipartUpload']
+                Resource: [!Sub '${DataBucket.Arn}/archive/*', !Sub '${DataBucket.Arn}/decisions/*', !Sub '${DataBucket.Arn}/firehose-errors/*']
+              - Effect: Allow
+                Action: ['s3:GetBucketLocation', 's3:ListBucket', 's3:ListBucketMultipartUploads']
+                Resource: !GetAtt DataBucket.Arn
+  ArchiveStream:
+    Type: AWS::KinesisFirehose::DeliveryStream
+    Properties:
+      DeliveryStreamName: !Sub 'accelya-m7-${LearnerId}-refund-archive'
+      DeliveryStreamType: DirectPut
+      DeliveryStreamEncryptionConfigurationInput: {KeyType: AWS_OWNED_CMK}
+      ExtendedS3DestinationConfiguration:
+        BucketARN: !GetAtt DataBucket.Arn
+        RoleARN: !GetAtt FirehoseRole.Arn
+        Prefix: 'archive/ingest_dt=!{timestamp:yyyy-MM-dd}/'
+        ErrorOutputPrefix: 'firehose-errors/archive/!{firehose:error-output-type}/ingest_dt=!{timestamp:yyyy-MM-dd}/'
+        BufferingHints: {IntervalInSeconds: 60, SizeInMBs: 5}
+        CompressionFormat: GZIP
+  DecisionsStream:
+    Type: AWS::KinesisFirehose::DeliveryStream
+    Properties:
+      DeliveryStreamName: !Sub 'accelya-m7-${LearnerId}-refund-decisions'
+      DeliveryStreamType: DirectPut
+      DeliveryStreamEncryptionConfigurationInput: {KeyType: AWS_OWNED_CMK}
+      ExtendedS3DestinationConfiguration:
+        BucketARN: !GetAtt DataBucket.Arn
+        RoleARN: !GetAtt FirehoseRole.Arn
+        Prefix: 'decisions/ingest_dt=!{timestamp:yyyy-MM-dd}/'
+        ErrorOutputPrefix: 'firehose-errors/decisions/!{firehose:error-output-type}/ingest_dt=!{timestamp:yyyy-MM-dd}/'
+        BufferingHints: {IntervalInSeconds: 60, SizeInMBs: 5}
+        CompressionFormat: GZIP
+
+  # ---------- state: idempotency (5b/5f/5h) and ticket state (5d/5f) ----------
+  IdempotencyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'accelya-m7-${LearnerId}-refund-idempotency'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: event_id, AttributeType: S}]
+      KeySchema: [{AttributeName: event_id, KeyType: HASH}]
+      TimeToLiveSpecification: {AttributeName: expires_at, Enabled: true}     # 90 days: the replay horizon
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+      # encryption at rest: DynamoDB's default AWS-owned key (an aws/dynamodb managed key isn't guaranteed in a sandbox)
+  TicketStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'accelya-m7-${LearnerId}-ticket-state'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: ticket_number, AttributeType: S}]
+      KeySchema: [{AttributeName: ticket_number, KeyType: HASH}]
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+
+  # ---------- hops 2-3: the FIFO queue and its DLQ ----------
+  RefundEventsDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'accelya-m7-${LearnerId}-refund-events-dlq.fifo'
+      FifoQueue: true
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      RedriveAllowPolicy:
+        redrivePermission: byQueue
+        sourceQueueArns: [!Sub 'arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:accelya-m7-${LearnerId}-refund-events.fifo']
+  RefundEvents:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'accelya-m7-${LearnerId}-refund-events.fifo'
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      VisibilityTimeout: 30                    # 6 x the decider's 5 s timeout
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt RefundEventsDlq.Arn
+        maxReceiveCount: !Ref MaxReceiveCount
+
+  # ---------- hop 7: notifications, the MANUAL_REVIEW inbox, ops alerts ----------
+  NotificationsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub 'accelya-m7-${LearnerId}-refund-notifications'
+      # Lab: no SSE. The message carries no amounts, no names and a masked PNR by design (emit.py).
+      # Production: SSE with a customer-managed KMS key whose policy allows the decider's role.
+  ReviewInbox:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'accelya-m7-${LearnerId}-review-inbox'
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 345600
+  ReviewInboxPolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref ReviewInbox]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: sns.amazonaws.com}
+            Action: 'sqs:SendMessage'
+            Resource: !GetAtt ReviewInbox.Arn
+            Condition: {ArnEquals: {'aws:SourceArn': !Ref NotificationsTopic}}     # only this topic
+  ReviewSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref NotificationsTopic
+      Protocol: sqs
+      Endpoint: !GetAtt ReviewInbox.Arn
+      RawMessageDelivery: true
+      FilterPolicyScope: MessageAttributes
+      FilterPolicy: {decision: [MANUAL_REVIEW]}       # the reviewer sees reviews, nothing else (H1)
+  OpsAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub 'accelya-m7-${LearnerId}-ops-alerts'
+      # no SSE: CloudWatch can't publish to a topic encrypted with aws/sns (reference doc hop 7). Carries no customer data.
+  OpsInbox:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'accelya-m7-${LearnerId}-ops-inbox'
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 345600
+  OpsInboxPolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref OpsInbox]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: sns.amazonaws.com}
+            Action: 'sqs:SendMessage'
+            Resource: !GetAtt OpsInbox.Arn
+            Condition: {ArnEquals: {'aws:SourceArn': !Ref OpsAlertsTopic}}
+  OpsSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref OpsAlertsTopic
+      Protocol: sqs
+      Endpoint: !GetAtt OpsInbox.Arn
+      RawMessageDelivery: true
+
+  # ---------- hop 9: alarms -> ops alerts (Lab 4) ----------
+  DlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m7-${LearnerId}-dlq-not-empty'
+      AlarmDescription: A message reached the DLQ. Runbook H4 - read the trail, fix, THEN redrive.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt RefundEventsDlq.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+      OKActions: [!Ref OpsAlertsTopic]
+  QueueDepthAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m7-${LearnerId}-queue-depth'
+      AlarmDescription: More than 50 events waiting for 3 minutes - the decider is behind or stopped.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt RefundEvents.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 50
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+      OKActions: [!Ref OpsAlertsTopic]
+  StuckPnrAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m7-${LearnerId}-oldest-message-age'
+      AlarmDescription: The oldest event has waited over 300 s - a PNR group may be stuck behind a failing message.
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions: [{Name: QueueName, Value: !GetAtt RefundEvents.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 300
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsAlertsTopic]
+      OKActions: [!Ref OpsAlertsTopic]
+
+  # ---------- hop 1: API Gateway validates against the schema and sends straight to SQS ----------
+  ApiSqsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'accelya-m7-${LearnerId}-api-sqs-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: apigateway.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      Policies:
+        - PolicyName: send-to-refund-events-only
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{Effect: Allow, Action: 'sqs:SendMessage', Resource: !GetAtt RefundEvents.Arn}]
+  RefundApi:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Name: !Sub 'accelya-m7-${LearnerId}-refund-api'
+      EndpointConfiguration: {Types: [REGIONAL]}
+  CancellationModel:
+    Type: AWS::ApiGateway::Model
+    Properties:
+      RestApiId: !Ref RefundApi
+      Name: CancellationEventV1
+      ContentType: application/json
+      Schema: {"$schema":"http://json-schema.org/draft-04/schema#","title":"cancellation-event v1","description":"One ticket cancellation, as accepted at POST /cancellations and validated again by the consumer. Minor versions (1.x) only ADD optional fields, so additionalProperties stays true.","type":"object","required":["event_id","event_type","schema_version","pnr","ticket_number","airline_code","fare_class","od_pair","journey_date","departure_status","no_show_flag","fare_amount","currency","cancellation_timestamp"],"properties":{"event_id":{"type":"string","pattern":"^[A-Za-z0-9-]{1,40}$"},"event_type":{"type":"string","enum":["cancellation"]},"schema_version":{"type":"string","pattern":"^1\\.[0-9]+$"},"pnr":{"type":"string","pattern":"^[A-Z0-9]{6}$"},"ticket_number":{"type":"string","pattern":"^[0-9]{3}-[0-9]{10}$"},"airline_code":{"type":"string","pattern":"^[A-Z0-9]{2}$"},"fare_class":{"type":"string","pattern":"^[A-Z]$"},"od_pair":{"type":"string","pattern":"^[A-Z]{3}-[A-Z]{3}$"},"journey_date":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},"departure_status":{"type":"string","enum":["scheduled","departed"]},"no_show_flag":{"type":"boolean"},"fare_amount":{"type":"string","pattern":"^[0-9]{1,9}\\.[0-9]{2}$"},"currency":{"type":"string","pattern":"^[A-Z]{3}$"},"cancellation_timestamp":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},"passenger_name":{"type":"string","maxLength":100},"contact_email":{"type":"string","maxLength":254}},"additionalProperties":true}
+  BodyValidator:
+    Type: AWS::ApiGateway::RequestValidator
+    Properties: {RestApiId: !Ref RefundApi, Name: body-only, ValidateRequestBody: true, ValidateRequestParameters: false}
+  CancellationsResource:
+    Type: AWS::ApiGateway::Resource
+    Properties: {RestApiId: !Ref RefundApi, ParentId: !GetAtt RefundApi.RootResourceId, PathPart: cancellations}
+  PostCancellation:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref RefundApi
+      ResourceId: !Ref CancellationsResource
+      HttpMethod: POST
+      AuthorizationType: NONE
+      ApiKeyRequired: true
+      RequestValidatorId: !Ref BodyValidator
+      RequestModels: {application/json: !Ref CancellationModel}
+      Integration:
+        Type: AWS
+        IntegrationHttpMethod: POST
+        Credentials: !GetAtt ApiSqsRole.Arn
+        Uri: !Sub 'arn:aws:apigateway:${AWS::Region}:sqs:path/${AWS::AccountId}/${RefundEvents.QueueName}'
+        PassthroughBehavior: NEVER
+        RequestParameters: {integration.request.header.Content-Type: "'application/x-www-form-urlencoded'"}
+        RequestTemplates:
+          application/json: >-
+            #set($cid = $input.params('X-Correlation-Id'))#if("$!cid" == "")#set($cid = $context.requestId)#{end}Action=SendMessage&MessageGroupId=$util.urlEncode($input.path('$.pnr'))&MessageDeduplicationId=$util.urlEncode($input.path('$.event_id'))&MessageBody=$util.urlEncode($input.body)&MessageAttribute.1.Name=correlation_id&MessageAttribute.1.Value.DataType=String&MessageAttribute.1.Value.StringValue=$util.urlEncode($cid)
+        IntegrationResponses:
+          - StatusCode: '200'
+            ResponseTemplates: {application/json: '{"status": "queued", "request_id": "$context.requestId"}'}
+          - StatusCode: '500'
+            SelectionPattern: '[45]\d{2}'
+            ResponseTemplates: {application/json: '{"status": "not_queued", "request_id": "$context.requestId"}'}
+      MethodResponses: [{StatusCode: '200'}, {StatusCode: '500'}]
+  ApiDeployment693de34d:
+    Type: AWS::ApiGateway::Deployment
+    DependsOn: [PostCancellation]
+    Properties: {RestApiId: !Ref RefundApi}
+  ApiStage:
+    Type: AWS::ApiGateway::Stage
+    Properties:
+      RestApiId: !Ref RefundApi
+      DeploymentId: !Ref ApiDeployment693de34d
+      StageName: v1
+      MethodSettings: [{ResourcePath: '/*', HttpMethod: '*', ThrottlingRateLimit: 20, ThrottlingBurstLimit: 40}]
+  ApiKey:
+    Type: AWS::ApiGateway::ApiKey
+    Properties:
+      Name: !Sub 'accelya-m7-${LearnerId}-producer-key'
+      Enabled: true
+  UsagePlan:
+    Type: AWS::ApiGateway::UsagePlan
+    DependsOn: [ApiStage]
+    Properties:
+      UsagePlanName: !Sub 'accelya-m7-${LearnerId}-producer-plan'
+      ApiStages: [{ApiId: !Ref RefundApi, Stage: v1}]
+      Throttle: {RateLimit: 20, BurstLimit: 40}
+  UsagePlanKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Properties: {KeyId: !Ref ApiKey, KeyType: API_KEY, UsagePlanId: !Ref UsagePlan}
+
+  DlqObservations:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/accelya/m7/${LearnerId}/dlq-observations'
+      RetentionInDays: 7                       # dlq_watch.py writes one metadata-only dlq.observed line per dead letter
+
+  # ---------- hops 4-5: the decider ----------
+  DeciderLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/accelya-m7-${LearnerId}-refund-decider'
+      RetentionInDays: 7                       # reference doc: 7 days in the labs, 30 in production
+  RefundDecider:
+    Type: AWS::Serverless::Function
+    DependsOn: [DeciderLogGroup]
+    Properties:
+      FunctionName: !Sub 'accelya-m7-${LearnerId}-refund-decider'
+      CodeUri: src/decider/
+      Handler: handler.handler
+      Layers: ['arn:aws:lambda:us-east-1:017000801446:layer:AWSLambdaPowertoolsPythonV3-python312-x86_64:44']
+      Environment:
+        Variables:
+          LEARNER_ID: !Ref LearnerId
+          CODE_VERSION: !Ref CodeVersion
+          ARCHIVE_STREAM: !Ref ArchiveStream
+          DECISIONS_STREAM: !Ref DecisionsStream
+          NOTIFICATIONS_TOPIC_ARN: !Ref NotificationsTopic
+          DATA_BUCKET: !Ref DataBucket
+          IDEMPOTENCY_TABLE: !Ref IdempotencyTable
+          TICKET_TABLE: !Ref TicketStateTable
+          ACCEPTED_SCHEMA_VERSIONS: !Ref AcceptedSchemaVersions
+          MAX_RECEIVE_COUNT: !Ref MaxReceiveCount
+          POWERTOOLS_SERVICE_NAME: !Sub 'accelya-m7-${LearnerId}-refund-decider'
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ['firehose:PutRecordBatch']
+              Resource: !GetAtt ArchiveStream.Arn
+            - Effect: Allow
+              Action: ['firehose:PutRecord']
+              Resource: !GetAtt DecisionsStream.Arn
+            - Effect: Allow                    # TransactWriteItems needs the per-item actions it performs
+              Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem']
+              Resource: !GetAtt IdempotencyTable.Arn
+            - Effect: Allow
+              Action: ['dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:ConditionCheckItem']
+              Resource: !GetAtt TicketStateTable.Arn
+            - Effect: Allow
+              Action: ['sns:Publish']
+              Resource: !Ref NotificationsTopic
+            - Effect: Allow
+              Action: ['s3:PutObject']
+              Resource: !Sub '${DataBucket.Arn}/quarantine/*'
+      Events:
+        RefundEvents:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt RefundEvents.Arn
+            BatchSize: 10
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            ScalingConfig: {MaximumConcurrency: 5}
+
+Outputs:
+  ApiUrl: {Value: !Sub 'https://${RefundApi}.execute-api.${AWS::Region}.amazonaws.com/v1/cancellations'}
+  ApiKeyId: {Value: !Ref ApiKey}
+  QueueUrl: {Value: !Ref RefundEvents}
+  DlqUrl: {Value: !Ref RefundEventsDlq}
+  DlqArn: {Value: !GetAtt RefundEventsDlq.Arn}
+  BucketName: {Value: !Ref DataBucket}
+  FunctionName: {Value: !Ref RefundDecider}
+  LogGroup: {Value: !Ref DeciderLogGroup}
+  ObsLogGroup: {Value: !Ref DlqObservations}
+  IdempotencyTable: {Value: !Ref IdempotencyTable}
+  TicketTable: {Value: !Ref TicketStateTable}
+  ReviewInboxUrl: {Value: !Ref ReviewInbox}
+  OpsInboxUrl: {Value: !Ref OpsInbox}
+  DlqAlarmName: {Value: !Ref DlqAlarm}
