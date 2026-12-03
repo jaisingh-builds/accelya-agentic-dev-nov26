@@ -1,0 +1,2175 @@
+{
+ "bookings": {
+  "098-7700000001": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "44070.00",
+   "fare_class": "D",
+   "journey_date": "2026-12-18",
+   "od_pair": "DEL-BOM",
+   "pnr": "WK3DEG"
+  },
+  "098-7700000002": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "71328.00",
+   "fare_class": "D",
+   "journey_date": "2026-12-06",
+   "od_pair": "CCU-BOM",
+   "pnr": "4ERF5D"
+  },
+  "098-7700000003": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6961.00",
+   "fare_class": "M",
+   "journey_date": "2026-12-16",
+   "od_pair": "DEL-BLR",
+   "pnr": "QCJU4K"
+  },
+  "098-7700000004": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5028.00",
+   "fare_class": "Y",
+   "journey_date": "2026-12-20",
+   "od_pair": "DEL-BLR",
+   "pnr": "QCJU4K"
+  },
+  "098-7700000005": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4499.00",
+   "fare_class": "V",
+   "journey_date": "2026-12-21",
+   "od_pair": "BOM-BLR",
+   "pnr": "5W77ZV"
+  },
+  "098-7700000006": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3745.99",
+   "fare_class": "V",
+   "journey_date": "2026-12-06",
+   "od_pair": "CCU-BOM",
+   "pnr": "9X6UEH"
+  },
+  "098-7700000007": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "735.78",
+   "fare_class": "D",
+   "journey_date": "2026-12-28",
+   "od_pair": "BOM-DEL",
+   "pnr": "EWXY97"
+  },
+  "098-7700000008": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5918.99",
+   "fare_class": "B",
+   "journey_date": "2026-12-11",
+   "od_pair": "BOM-DEL",
+   "pnr": "V6U2YB"
+  },
+  "098-7700000009": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "57.55",
+   "fare_class": "K",
+   "journey_date": "2026-12-22",
+   "od_pair": "CCU-BOM",
+   "pnr": "UJR339"
+  },
+  "098-7700000010": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "94.24",
+   "fare_class": "M",
+   "journey_date": "2026-12-23",
+   "od_pair": "HYD-DEL",
+   "pnr": "T4Y2QK"
+  },
+  "098-7700000011": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3528.00",
+   "fare_class": "L",
+   "journey_date": "2026-12-26",
+   "od_pair": "HYD-DEL",
+   "pnr": "MSUAK4"
+  },
+  "098-7700000012": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "55714.99",
+   "fare_class": "J",
+   "journey_date": "2026-12-17",
+   "od_pair": "CCU-BOM",
+   "pnr": "MSUAK4"
+  },
+  "098-7700000013": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "9571.00",
+   "fare_class": "B",
+   "journey_date": "2026-12-05",
+   "od_pair": "DEL-BOM",
+   "pnr": "G83DNE"
+  },
+  "098-7700000014": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5345.25",
+   "fare_class": "Q",
+   "journey_date": "2026-12-08",
+   "od_pair": "HYD-DEL",
+   "pnr": "KGZBEP"
+  },
+  "098-7700000015": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "103.18",
+   "fare_class": "V",
+   "journey_date": "2026-12-27",
+   "od_pair": "HYD-DEL",
+   "pnr": "H9788V"
+  },
+  "098-7700000016": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3745.25",
+   "fare_class": "Z",
+   "journey_date": "2026-12-10",
+   "od_pair": "MAA-DEL",
+   "pnr": "LBPZKB"
+  },
+  "098-7700000017": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "43101.99",
+   "fare_class": "J",
+   "journey_date": "2026-12-28",
+   "od_pair": "MAA-DEL",
+   "pnr": "YQXQNR"
+  },
+  "098-7700000018": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4457.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-13",
+   "od_pair": "HYD-DEL",
+   "pnr": "YQXQNR"
+  },
+  "098-7700000019": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5266.50",
+   "fare_class": "L",
+   "journey_date": "2026-12-24",
+   "od_pair": "HYD-DEL",
+   "pnr": "NY6YZF"
+  },
+  "098-7700000020": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3962.99",
+   "fare_class": "L",
+   "journey_date": "2026-12-07",
+   "od_pair": "MAA-DEL",
+   "pnr": "A8YFH2"
+  },
+  "098-7700000021": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "11624.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-26",
+   "od_pair": "HYD-DEL",
+   "pnr": "373FLL"
+  },
+  "098-7700000022": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4095.50",
+   "fare_class": "K",
+   "journey_date": "2026-12-13",
+   "od_pair": "BOM-DEL",
+   "pnr": "YKJBAG"
+  },
+  "098-7700000023": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "53185.99",
+   "fare_class": "D",
+   "journey_date": "2026-12-21",
+   "od_pair": "CCU-BOM",
+   "pnr": "PURWS4"
+  },
+  "098-7700000024": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "11757.00",
+   "fare_class": "B",
+   "journey_date": "2026-12-15",
+   "od_pair": "BOM-DEL",
+   "pnr": "JKB6MA"
+  },
+  "098-7700000025": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "85.55",
+   "fare_class": "L",
+   "journey_date": "2026-12-19",
+   "od_pair": "DEL-BOM",
+   "pnr": "8GDRNT"
+  },
+  "098-7700000026": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "88507.50",
+   "fare_class": "D",
+   "journey_date": "2026-12-09",
+   "od_pair": "HYD-DEL",
+   "pnr": "WNT68R"
+  },
+  "098-7700000027": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14968.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-09",
+   "od_pair": "DEL-BOM",
+   "pnr": "4H36WE"
+  },
+  "098-7700000028": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6491.50",
+   "fare_class": "K",
+   "journey_date": "2026-12-10",
+   "od_pair": "DEL-BLR",
+   "pnr": "ZKSJ7Q"
+  },
+  "098-7700000029": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5268.99",
+   "fare_class": "K",
+   "journey_date": "2026-12-27",
+   "od_pair": "HYD-DEL",
+   "pnr": "53X4NY"
+  },
+  "098-7700000030": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "9431.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-08",
+   "od_pair": "DEL-BOM",
+   "pnr": "53X4NY"
+  },
+  "098-7700000031": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6122.99",
+   "fare_class": "M",
+   "journey_date": "2026-12-17",
+   "od_pair": "BOM-BLR",
+   "pnr": "QGFSTC"
+  },
+  "098-7700000032": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3093.25",
+   "fare_class": "K",
+   "journey_date": "2026-12-25",
+   "od_pair": "BOM-DEL",
+   "pnr": "K9WFTD"
+  },
+  "098-7700000033": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "13061.99",
+   "fare_class": "Y",
+   "journey_date": "2026-12-24",
+   "od_pair": "BOM-BLR",
+   "pnr": "FSFQES"
+  },
+  "098-7700000034": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "857.83",
+   "fare_class": "D",
+   "journey_date": "2026-12-14",
+   "od_pair": "DEL-BLR",
+   "pnr": "JCRHLS"
+  },
+  "098-7700000035": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "84.51",
+   "fare_class": "V",
+   "journey_date": "2026-12-12",
+   "od_pair": "HYD-DEL",
+   "pnr": "6MTYBS"
+  },
+  "098-7700000036": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8289.50",
+   "fare_class": "K",
+   "journey_date": "2026-12-16",
+   "od_pair": "CCU-BOM",
+   "pnr": "6G593V"
+  },
+  "098-7700000037": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5620.25",
+   "fare_class": "Q",
+   "journey_date": "2026-12-27",
+   "od_pair": "DEL-BLR",
+   "pnr": "DJAES5"
+  },
+  "098-7700000038": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5194.25",
+   "fare_class": "K",
+   "journey_date": "2026-12-06",
+   "od_pair": "DEL-BLR",
+   "pnr": "UC7MLT"
+  },
+  "098-7700000039": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14748.50",
+   "fare_class": "M",
+   "journey_date": "2026-12-21",
+   "od_pair": "DEL-BLR",
+   "pnr": "VPYMAX"
+  },
+  "098-7700000040": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8984.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-23",
+   "od_pair": "DEL-BOM",
+   "pnr": "AFSFK3"
+  },
+  "098-7700000041": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12404.99",
+   "fare_class": "B",
+   "journey_date": "2026-12-21",
+   "od_pair": "BLR-DEL",
+   "pnr": "K2W9KU"
+  },
+  "098-7700000042": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7156.00",
+   "fare_class": "V",
+   "journey_date": "2026-12-07",
+   "od_pair": "DEL-BLR",
+   "pnr": "K2W9KU"
+  },
+  "098-7700000043": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4308.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-13",
+   "od_pair": "HYD-DEL",
+   "pnr": "BCJZG2"
+  },
+  "098-7700000044": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5148.00",
+   "fare_class": "Y",
+   "journey_date": "2026-12-28",
+   "od_pair": "DEL-BOM",
+   "pnr": "BCJZG2"
+  },
+  "098-7700000045": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7046.99",
+   "fare_class": "Z",
+   "journey_date": "2026-12-20",
+   "od_pair": "DEL-BOM",
+   "pnr": "8SESRP"
+  },
+  "098-7700000046": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "48829.00",
+   "fare_class": "D",
+   "journey_date": "2026-12-07",
+   "od_pair": "DEL-BLR",
+   "pnr": "8SESRP"
+  },
+  "098-7700000047": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5630.50",
+   "fare_class": "M",
+   "journey_date": "2026-12-14",
+   "od_pair": "HYD-DEL",
+   "pnr": "KXSVJA"
+  },
+  "098-7700000048": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "31147.25",
+   "fare_class": "D",
+   "journey_date": "2026-12-07",
+   "od_pair": "HYD-DEL",
+   "pnr": "U777HN"
+  },
+  "098-7700000049": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4644.25",
+   "fare_class": "V",
+   "journey_date": "2026-12-24",
+   "od_pair": "BLR-DEL",
+   "pnr": "6T2PPE"
+  },
+  "098-7700000050": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12055.99",
+   "fare_class": "Y",
+   "journey_date": "2026-12-14",
+   "od_pair": "CCU-BOM",
+   "pnr": "THZQ99"
+  },
+  "098-7700000051": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5271.99",
+   "fare_class": "K",
+   "journey_date": "2026-12-11",
+   "od_pair": "DEL-BOM",
+   "pnr": "K4Y2WH"
+  },
+  "098-7700000052": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "11013.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-13",
+   "od_pair": "BOM-DEL",
+   "pnr": "AUSZE3"
+  },
+  "098-7700000053": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14845.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-12",
+   "od_pair": "BLR-DEL",
+   "pnr": "AUSZE3"
+  },
+  "098-7700000054": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7039.50",
+   "fare_class": "K",
+   "journey_date": "2026-12-06",
+   "od_pair": "DEL-BOM",
+   "pnr": "T5WNZ5"
+  },
+  "098-7700000055": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "56927.99",
+   "fare_class": "D",
+   "journey_date": "2026-12-25",
+   "od_pair": "BLR-DEL",
+   "pnr": "T5WNZ5"
+  },
+  "098-7700000056": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14695.25",
+   "fare_class": "M",
+   "journey_date": "2026-12-25",
+   "od_pair": "CCU-BOM",
+   "pnr": "U9DJL8"
+  },
+  "098-7700000057": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12144.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-15",
+   "od_pair": "HYD-DEL",
+   "pnr": "RV83HL"
+  },
+  "098-7700000058": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7917.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-23",
+   "od_pair": "BOM-BLR",
+   "pnr": "65JNRF"
+  },
+  "098-7700000059": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4329.99",
+   "fare_class": "B",
+   "journey_date": "2026-12-18",
+   "od_pair": "CCU-BOM",
+   "pnr": "65JNRF"
+  },
+  "098-7700000060": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12247.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-13",
+   "od_pair": "DEL-BOM",
+   "pnr": "P2TXD9"
+  },
+  "098-7700000061": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "10966.99",
+   "fare_class": "Y",
+   "journey_date": "2026-12-05",
+   "od_pair": "HYD-DEL",
+   "pnr": "R2365V"
+  },
+  "098-7700000062": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8087.00",
+   "fare_class": "L",
+   "journey_date": "2026-12-07",
+   "od_pair": "HYD-DEL",
+   "pnr": "E376RG"
+  },
+  "098-7700000063": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14424.99",
+   "fare_class": "M",
+   "journey_date": "2026-12-08",
+   "od_pair": "DEL-BOM",
+   "pnr": "CAJQCV"
+  },
+  "098-7700000064": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12592.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-13",
+   "od_pair": "CCU-BOM",
+   "pnr": "CAJQCV"
+  },
+  "098-7700000065": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "45883.99",
+   "fare_class": "J",
+   "journey_date": "2026-12-22",
+   "od_pair": "DEL-BLR",
+   "pnr": "QAAV7T"
+  },
+  "098-7700000066": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "10747.25",
+   "fare_class": "M",
+   "journey_date": "2026-12-05",
+   "od_pair": "BOM-DEL",
+   "pnr": "QAAV7T"
+  },
+  "098-7700000067": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4558.25",
+   "fare_class": "B",
+   "journey_date": "2026-12-16",
+   "od_pair": "CCU-BOM",
+   "pnr": "N94FSQ"
+  },
+  "098-7700000068": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7177.50",
+   "fare_class": "M",
+   "journey_date": "2026-12-12",
+   "od_pair": "HYD-DEL",
+   "pnr": "3NAUEP"
+  },
+  "098-7700000069": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "13745.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-06",
+   "od_pair": "CCU-BOM",
+   "pnr": "SUG9MQ"
+  },
+  "098-7700000070": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "13766.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-06",
+   "od_pair": "CCU-BOM",
+   "pnr": "SUG9MQ"
+  },
+  "098-7700000071": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4019.99",
+   "fare_class": "K",
+   "journey_date": "2026-12-14",
+   "od_pair": "BOM-DEL",
+   "pnr": "DM36WH"
+  },
+  "098-7700000072": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "131.13",
+   "fare_class": "Y",
+   "journey_date": "2026-12-17",
+   "od_pair": "DEL-BLR",
+   "pnr": "2ZX6LG"
+  },
+  "098-7700000073": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "42650.25",
+   "fare_class": "D",
+   "journey_date": "2026-12-28",
+   "od_pair": "MAA-DEL",
+   "pnr": "YV5FD8"
+  },
+  "098-7700000074": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "31984.99",
+   "fare_class": "C",
+   "journey_date": "2026-12-25",
+   "od_pair": "DEL-BLR",
+   "pnr": "YV5FD8"
+  },
+  "098-7700000075": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5029.25",
+   "fare_class": "M",
+   "journey_date": "2026-12-13",
+   "od_pair": "MAA-DEL",
+   "pnr": "3C2C7E"
+  },
+  "098-7700000076": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "862.02",
+   "fare_class": "D",
+   "journey_date": "2026-12-12",
+   "od_pair": "BOM-DEL",
+   "pnr": "XCSWTV"
+  },
+  "098-7700000077": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "140.13",
+   "fare_class": "Y",
+   "journey_date": "2026-12-18",
+   "od_pair": "BOM-BLR",
+   "pnr": "XCSWTV"
+  },
+  "098-7700000078": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5185.25",
+   "fare_class": "Q",
+   "journey_date": "2026-12-16",
+   "od_pair": "HYD-DEL",
+   "pnr": "9J9MAV"
+  },
+  "098-7700000079": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "83.87",
+   "fare_class": "L",
+   "journey_date": "2026-12-18",
+   "od_pair": "BLR-DEL",
+   "pnr": "FN3LR4"
+  },
+  "098-7700000080": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4418.50",
+   "fare_class": "Z",
+   "journey_date": "2026-12-18",
+   "od_pair": "BLR-DEL",
+   "pnr": "GESFPG"
+  },
+  "098-7700000081": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8022.50",
+   "fare_class": "L",
+   "journey_date": "2026-12-14",
+   "od_pair": "DEL-BOM",
+   "pnr": "GESFPG"
+  },
+  "098-7700000082": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7858.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-23",
+   "od_pair": "BOM-BLR",
+   "pnr": "UTTZSS"
+  },
+  "098-7700000083": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3323.99",
+   "fare_class": "Q",
+   "journey_date": "2026-12-08",
+   "od_pair": "BOM-DEL",
+   "pnr": "NWE3SR"
+  },
+  "098-7700000084": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7105.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-16",
+   "od_pair": "DEL-BOM",
+   "pnr": "A8Q6ZC"
+  },
+  "098-7700000085": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "2861.50",
+   "fare_class": "K",
+   "journey_date": "2026-12-06",
+   "od_pair": "BOM-BLR",
+   "pnr": "M6SAGY"
+  },
+  "098-7700000086": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12120.99",
+   "fare_class": "B",
+   "journey_date": "2026-12-18",
+   "od_pair": "DEL-BOM",
+   "pnr": "PAW4ZM"
+  },
+  "098-7700000087": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5519.99",
+   "fare_class": "Z",
+   "journey_date": "2026-12-14",
+   "od_pair": "BOM-DEL",
+   "pnr": "G3KFL3"
+  },
+  "098-7700000088": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4096.99",
+   "fare_class": "B",
+   "journey_date": "2026-12-18",
+   "od_pair": "BLR-DEL",
+   "pnr": "Y44BZN"
+  },
+  "098-7700000089": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "93.36",
+   "fare_class": "L",
+   "journey_date": "2026-12-23",
+   "od_pair": "DEL-BOM",
+   "pnr": "HF3Z7L"
+  },
+  "098-7700000090": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12036.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-09",
+   "od_pair": "BOM-BLR",
+   "pnr": "ZLKYUL"
+  },
+  "098-7700000091": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3812.50",
+   "fare_class": "V",
+   "journey_date": "2026-12-24",
+   "od_pair": "CCU-BOM",
+   "pnr": "C8WD2F"
+  },
+  "098-7700000092": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "84341.99",
+   "fare_class": "J",
+   "journey_date": "2026-12-23",
+   "od_pair": "BLR-DEL",
+   "pnr": "C8WD2F"
+  },
+  "098-7700000093": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "55.14",
+   "fare_class": "Z",
+   "journey_date": "2026-12-26",
+   "od_pair": "BOM-DEL",
+   "pnr": "PC3L2Y"
+  },
+  "098-7700000094": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7897.25",
+   "fare_class": "K",
+   "journey_date": "2026-12-21",
+   "od_pair": "HYD-DEL",
+   "pnr": "WH27V4"
+  },
+  "098-7700000095": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "60034.50",
+   "fare_class": "J",
+   "journey_date": "2026-12-17",
+   "od_pair": "HYD-DEL",
+   "pnr": "6MBA97"
+  },
+  "098-7700000096": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6104.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-16",
+   "od_pair": "CCU-BOM",
+   "pnr": "6MBA97"
+  },
+  "098-7700000097": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "63520.00",
+   "fare_class": "J",
+   "journey_date": "2026-12-21",
+   "od_pair": "BOM-DEL",
+   "pnr": "F6CCJF"
+  },
+  "098-7700000098": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "80.79",
+   "fare_class": "M",
+   "journey_date": "2026-12-16",
+   "od_pair": "DEL-BOM",
+   "pnr": "2JBEHN"
+  },
+  "098-7700000099": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8306.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-16",
+   "od_pair": "MAA-DEL",
+   "pnr": "SLWT7K"
+  },
+  "098-7700000100": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8330.00",
+   "fare_class": "B",
+   "journey_date": "2026-12-25",
+   "od_pair": "BOM-DEL",
+   "pnr": "CNM3LT"
+  },
+  "098-7700000101": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5451.25",
+   "fare_class": "L",
+   "journey_date": "2026-12-19",
+   "od_pair": "DEL-BOM",
+   "pnr": "Z6GS3Z"
+  },
+  "098-7700000102": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "88702.25",
+   "fare_class": "D",
+   "journey_date": "2026-12-28",
+   "od_pair": "BOM-DEL",
+   "pnr": "QMDUSV"
+  },
+  "098-7700000103": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6447.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-18",
+   "od_pair": "CCU-BOM",
+   "pnr": "QMDUSV"
+  },
+  "098-7700000104": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "60.10",
+   "fare_class": "L",
+   "journey_date": "2026-12-22",
+   "od_pair": "MAA-DEL",
+   "pnr": "ZDJ9QC"
+  },
+  "098-7700000105": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4231.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-19",
+   "od_pair": "BLR-DEL",
+   "pnr": "Q4VJPZ"
+  },
+  "098-7700000106": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7106.25",
+   "fare_class": "Q",
+   "journey_date": "2026-12-24",
+   "od_pair": "HYD-DEL",
+   "pnr": "GEKT3S"
+  },
+  "098-7700000107": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6608.00",
+   "fare_class": "B",
+   "journey_date": "2026-12-05",
+   "od_pair": "DEL-BOM",
+   "pnr": "9RLACD"
+  },
+  "098-7700000108": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4794.99",
+   "fare_class": "M",
+   "journey_date": "2026-12-17",
+   "od_pair": "BOM-DEL",
+   "pnr": "NK4N4M"
+  },
+  "098-7700000109": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4635.00",
+   "fare_class": "M",
+   "journey_date": "2026-12-28",
+   "od_pair": "MAA-DEL",
+   "pnr": "57F6MQ"
+  },
+  "098-7700000110": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12313.00",
+   "fare_class": "Y",
+   "journey_date": "2026-12-13",
+   "od_pair": "BLR-DEL",
+   "pnr": "SDT5SU"
+  },
+  "098-7700000111": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7666.99",
+   "fare_class": "K",
+   "journey_date": "2026-12-21",
+   "od_pair": "HYD-DEL",
+   "pnr": "RNLWN2"
+  },
+  "098-7700000112": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6810.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-05",
+   "od_pair": "BOM-DEL",
+   "pnr": "AB5QVP"
+  },
+  "098-7700000113": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14190.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-09",
+   "od_pair": "MAA-DEL",
+   "pnr": "AB5QVP"
+  },
+  "098-7700000114": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "79923.25",
+   "fare_class": "J",
+   "journey_date": "2026-12-22",
+   "od_pair": "DEL-BLR",
+   "pnr": "BBCJCE"
+  },
+  "098-7700000115": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "1080.84",
+   "fare_class": "D",
+   "journey_date": "2026-12-20",
+   "od_pair": "BOM-BLR",
+   "pnr": "E2GRPP"
+  },
+  "098-7700000116": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8205.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-27",
+   "od_pair": "BOM-DEL",
+   "pnr": "GJGPUW"
+  },
+  "098-7700000117": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "635.26",
+   "fare_class": "J",
+   "journey_date": "2026-12-22",
+   "od_pair": "BOM-DEL",
+   "pnr": "ZW8UB4"
+  },
+  "098-7700000118": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "100.63",
+   "fare_class": "L",
+   "journey_date": "2026-12-10",
+   "od_pair": "BOM-BLR",
+   "pnr": "ZW8UB4"
+  },
+  "098-7700000119": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4011.99",
+   "fare_class": "L",
+   "journey_date": "2026-12-21",
+   "od_pair": "MAA-DEL",
+   "pnr": "5ANUDA"
+  },
+  "098-7700000120": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6516.00",
+   "fare_class": "V",
+   "journey_date": "2026-12-16",
+   "od_pair": "MAA-DEL",
+   "pnr": "SLUPQ9"
+  },
+  "098-7700000121": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "10465.00",
+   "fare_class": "Y",
+   "journey_date": "2026-12-25",
+   "od_pair": "CCU-BOM",
+   "pnr": "SLUPQ9"
+  },
+  "098-7700000122": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14334.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-09",
+   "od_pair": "HYD-DEL",
+   "pnr": "BZPVS5"
+  },
+  "098-7700000123": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8680.00",
+   "fare_class": "L",
+   "journey_date": "2026-12-23",
+   "od_pair": "MAA-DEL",
+   "pnr": "BZPVS5"
+  },
+  "098-7700000124": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3532.25",
+   "fare_class": "L",
+   "journey_date": "2026-12-25",
+   "od_pair": "HYD-DEL",
+   "pnr": "WK6WL7"
+  },
+  "098-7700000125": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6777.25",
+   "fare_class": "K",
+   "journey_date": "2026-12-12",
+   "od_pair": "BLR-DEL",
+   "pnr": "RNTVKK"
+  },
+  "098-7700000126": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4050.25",
+   "fare_class": "K",
+   "journey_date": "2026-12-10",
+   "od_pair": "DEL-BOM",
+   "pnr": "RNTVKK"
+  },
+  "098-7700000127": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5790.00",
+   "fare_class": "M",
+   "journey_date": "2026-12-11",
+   "od_pair": "BOM-BLR",
+   "pnr": "GN2KKV"
+  },
+  "098-7700000128": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5426.99",
+   "fare_class": "Z",
+   "journey_date": "2026-12-09",
+   "od_pair": "BOM-DEL",
+   "pnr": "27CA35"
+  },
+  "098-7700000129": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "10630.00",
+   "fare_class": "M",
+   "journey_date": "2026-12-18",
+   "od_pair": "DEL-BLR",
+   "pnr": "27CA35"
+  },
+  "098-7700000130": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3301.99",
+   "fare_class": "Q",
+   "journey_date": "2026-12-17",
+   "od_pair": "DEL-BLR",
+   "pnr": "4QQMH7"
+  },
+  "098-7700000131": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7915.50",
+   "fare_class": "L",
+   "journey_date": "2026-12-05",
+   "od_pair": "MAA-DEL",
+   "pnr": "LS587B"
+  },
+  "098-7700000132": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3328.99",
+   "fare_class": "L",
+   "journey_date": "2026-12-27",
+   "od_pair": "DEL-BLR",
+   "pnr": "29GCSP"
+  },
+  "098-7700000133": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12417.00",
+   "fare_class": "B",
+   "journey_date": "2026-12-25",
+   "od_pair": "MAA-DEL",
+   "pnr": "8BZX47"
+  },
+  "098-7700000134": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8495.99",
+   "fare_class": "Y",
+   "journey_date": "2026-12-06",
+   "od_pair": "CCU-BOM",
+   "pnr": "8BZX47"
+  },
+  "098-7700000135": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "82.14",
+   "fare_class": "V",
+   "journey_date": "2026-12-19",
+   "od_pair": "CCU-BOM",
+   "pnr": "AE44YS"
+  },
+  "098-7700000136": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6396.25",
+   "fare_class": "B",
+   "journey_date": "2026-12-19",
+   "od_pair": "CCU-BOM",
+   "pnr": "PLJEN8"
+  },
+  "098-7700000137": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7491.50",
+   "fare_class": "Z",
+   "journey_date": "2026-12-16",
+   "od_pair": "HYD-DEL",
+   "pnr": "PLJEN8"
+  },
+  "098-7700000138": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "53460.50",
+   "fare_class": "J",
+   "journey_date": "2026-12-15",
+   "od_pair": "BOM-BLR",
+   "pnr": "QT2S5M"
+  },
+  "098-7700000139": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6010.00",
+   "fare_class": "L",
+   "journey_date": "2026-12-09",
+   "od_pair": "MAA-DEL",
+   "pnr": "QT2S5M"
+  },
+  "098-7700000140": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "2622.00",
+   "fare_class": "Q",
+   "journey_date": "2026-12-07",
+   "od_pair": "DEL-BLR",
+   "pnr": "V2DFWJ"
+  },
+  "098-7700000141": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "43666.99",
+   "fare_class": "J",
+   "journey_date": "2026-12-24",
+   "od_pair": "BLR-DEL",
+   "pnr": "USGKQM"
+  },
+  "098-7700000142": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3458.00",
+   "fare_class": "Q",
+   "journey_date": "2026-12-18",
+   "od_pair": "BOM-BLR",
+   "pnr": "FVN9PF"
+  },
+  "098-7700000143": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4519.99",
+   "fare_class": "V",
+   "journey_date": "2026-12-22",
+   "od_pair": "BLR-DEL",
+   "pnr": "QJ89D8"
+  },
+  "098-7700000144": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8037.00",
+   "fare_class": "K",
+   "journey_date": "2026-12-25",
+   "od_pair": "BLR-DEL",
+   "pnr": "ALW79U"
+  },
+  "098-7700000145": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3683.00",
+   "fare_class": "V",
+   "journey_date": "2026-12-27",
+   "od_pair": "DEL-BLR",
+   "pnr": "ZBBCXG"
+  },
+  "098-7700000146": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4226.25",
+   "fare_class": "L",
+   "journey_date": "2026-12-15",
+   "od_pair": "CCU-BOM",
+   "pnr": "4JXGZX"
+  },
+  "098-7700000147": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7038.00",
+   "fare_class": "K",
+   "journey_date": "2026-12-14",
+   "od_pair": "BOM-BLR",
+   "pnr": "4JXGZX"
+  },
+  "098-7700000148": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3466.25",
+   "fare_class": "L",
+   "journey_date": "2026-12-15",
+   "od_pair": "DEL-BLR",
+   "pnr": "Y93XTY"
+  },
+  "098-7700000149": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3545.00",
+   "fare_class": "V",
+   "journey_date": "2026-12-17",
+   "od_pair": "BOM-DEL",
+   "pnr": "Y93XTY"
+  },
+  "098-7700000150": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "95.06",
+   "fare_class": "Q",
+   "journey_date": "2026-12-24",
+   "od_pair": "CCU-BOM",
+   "pnr": "3D3VGA"
+  },
+  "098-7700000151": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "694.31",
+   "fare_class": "C",
+   "journey_date": "2026-12-16",
+   "od_pair": "BOM-DEL",
+   "pnr": "KFPC7M"
+  },
+  "098-7700000152": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "93.46",
+   "fare_class": "K",
+   "journey_date": "2026-12-23",
+   "od_pair": "HYD-DEL",
+   "pnr": "JVSVM4"
+  },
+  "098-7700000153": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "95.20",
+   "fare_class": "Q",
+   "journey_date": "2026-12-18",
+   "od_pair": "HYD-DEL",
+   "pnr": "CH436E"
+  },
+  "098-7700000154": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3496.00",
+   "fare_class": "V",
+   "journey_date": "2026-12-08",
+   "od_pair": "DEL-BLR",
+   "pnr": "GF8PKA"
+  },
+  "098-7700000155": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "53977.50",
+   "fare_class": "D",
+   "journey_date": "2026-12-14",
+   "od_pair": "DEL-BOM",
+   "pnr": "J8BTR6"
+  },
+  "098-7700000156": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "91.13",
+   "fare_class": "V",
+   "journey_date": "2026-12-14",
+   "od_pair": "CCU-BOM",
+   "pnr": "97SDCA"
+  },
+  "098-7700000157": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "166.66",
+   "fare_class": "M",
+   "journey_date": "2026-12-24",
+   "od_pair": "HYD-DEL",
+   "pnr": "97SDCA"
+  },
+  "098-7700000158": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "93.77",
+   "fare_class": "K",
+   "journey_date": "2026-12-20",
+   "od_pair": "CCU-BOM",
+   "pnr": "DWZ68L"
+  },
+  "098-7700000159": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "89.33",
+   "fare_class": "V",
+   "journey_date": "2026-12-09",
+   "od_pair": "BOM-DEL",
+   "pnr": "26TXUT"
+  },
+  "098-7700000160": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "60.59",
+   "fare_class": "Q",
+   "journey_date": "2026-12-17",
+   "od_pair": "DEL-BLR",
+   "pnr": "26TXUT"
+  },
+  "098-7700000161": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7305.00",
+   "fare_class": "K",
+   "journey_date": "2026-12-09",
+   "od_pair": "BOM-BLR",
+   "pnr": "22Q6UA"
+  },
+  "098-7700000162": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "77329.50",
+   "fare_class": "J",
+   "journey_date": "2026-12-24",
+   "od_pair": "BOM-BLR",
+   "pnr": "KT9YF9"
+  },
+  "098-7700000163": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6892.25",
+   "fare_class": "L",
+   "journey_date": "2026-12-12",
+   "od_pair": "DEL-BOM",
+   "pnr": "D37PSA"
+  },
+  "098-7700000164": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8748.25",
+   "fare_class": "B",
+   "journey_date": "2026-12-17",
+   "od_pair": "MAA-DEL",
+   "pnr": "3SW8NN"
+  },
+  "098-7700000165": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "40233.25",
+   "fare_class": "J",
+   "journey_date": "2026-12-16",
+   "od_pair": "BOM-DEL",
+   "pnr": "KRC9ZG"
+  },
+  "098-7700000166": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8584.99",
+   "fare_class": "M",
+   "journey_date": "2026-12-19",
+   "od_pair": "DEL-BOM",
+   "pnr": "TBGCP9"
+  },
+  "098-7700000167": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "13132.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-20",
+   "od_pair": "HYD-DEL",
+   "pnr": "JSCXNM"
+  },
+  "098-7700000168": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14972.99",
+   "fare_class": "Y",
+   "journey_date": "2026-12-19",
+   "od_pair": "BLR-DEL",
+   "pnr": "E3HFSW"
+  },
+  "098-7700000169": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "54308.50",
+   "fare_class": "J",
+   "journey_date": "2026-12-10",
+   "od_pair": "DEL-BLR",
+   "pnr": "E3HFSW"
+  },
+  "098-7700000170": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7797.99",
+   "fare_class": "V",
+   "journey_date": "2026-12-08",
+   "od_pair": "BOM-DEL",
+   "pnr": "CSYDBD"
+  },
+  "098-7700000171": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4094.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-23",
+   "od_pair": "BOM-BLR",
+   "pnr": "CSYDBD"
+  },
+  "098-7700000172": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3880.99",
+   "fare_class": "L",
+   "journey_date": "2026-12-09",
+   "od_pair": "DEL-BLR",
+   "pnr": "6G8WZS"
+  },
+  "098-7700000173": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "1063.16",
+   "fare_class": "C",
+   "journey_date": "2026-12-08",
+   "od_pair": "HYD-DEL",
+   "pnr": "A7NCLQ"
+  },
+  "098-7700000174": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "665.49",
+   "fare_class": "D",
+   "journey_date": "2026-12-19",
+   "od_pair": "DEL-BOM",
+   "pnr": "A7NCLQ"
+  },
+  "098-7700000175": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "47.92",
+   "fare_class": "V",
+   "journey_date": "2026-12-19",
+   "od_pair": "BLR-DEL",
+   "pnr": "XWQ8HZ"
+  },
+  "098-7700000176": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "625.57",
+   "fare_class": "J",
+   "journey_date": "2026-12-20",
+   "od_pair": "BOM-BLR",
+   "pnr": "KT44RK"
+  },
+  "098-7700000177": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "138.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-09",
+   "od_pair": "DEL-BOM",
+   "pnr": "KT44RK"
+  },
+  "098-7700000178": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4642.50",
+   "fare_class": "K",
+   "journey_date": "2026-12-08",
+   "od_pair": "DEL-BLR",
+   "pnr": "DP8UHS"
+  },
+  "098-7700000179": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "148.42",
+   "fare_class": "Y",
+   "journey_date": "2026-12-19",
+   "od_pair": "BLR-DEL",
+   "pnr": "2U4LDU"
+  },
+  "098-7700000180": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "152.14",
+   "fare_class": "Y",
+   "journey_date": "2026-12-16",
+   "od_pair": "BLR-DEL",
+   "pnr": "2U4LDU"
+  },
+  "098-7700000181": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "52.86",
+   "fare_class": "L",
+   "journey_date": "2026-12-24",
+   "od_pair": "DEL-BLR",
+   "pnr": "5C4PTM"
+  },
+  "098-7700000182": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "49.09",
+   "fare_class": "V",
+   "journey_date": "2026-12-05",
+   "od_pair": "DEL-BLR",
+   "pnr": "FF9TMP"
+  },
+  "098-7700000183": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "150.76",
+   "fare_class": "Y",
+   "journey_date": "2026-12-21",
+   "od_pair": "BOM-DEL",
+   "pnr": "FF9TMP"
+  },
+  "098-7700000184": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14903.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-10",
+   "od_pair": "DEL-BLR",
+   "pnr": "YXU9FA"
+  },
+  "098-7700000185": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3584.00",
+   "fare_class": "Z",
+   "journey_date": "2026-12-27",
+   "od_pair": "MAA-DEL",
+   "pnr": "ZCLZAY"
+  },
+  "098-7700000186": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "2710.50",
+   "fare_class": "K",
+   "journey_date": "2026-12-12",
+   "od_pair": "BOM-DEL",
+   "pnr": "RW2DUG"
+  },
+  "098-7700000187": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7196.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-24",
+   "od_pair": "BOM-DEL",
+   "pnr": "FQMLGV"
+  },
+  "098-7700000188": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "11616.99",
+   "fare_class": "M",
+   "journey_date": "2026-12-08",
+   "od_pair": "BOM-BLR",
+   "pnr": "7R6GYG"
+  },
+  "098-7700000189": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "69.27",
+   "fare_class": "L",
+   "journey_date": "2026-12-25",
+   "od_pair": "BOM-DEL",
+   "pnr": "HH3JQQ"
+  },
+  "098-7700000190": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "71.61",
+   "fare_class": "K",
+   "journey_date": "2026-12-06",
+   "od_pair": "CCU-BOM",
+   "pnr": "HH3JQQ"
+  },
+  "098-7700000191": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "89819.25",
+   "fare_class": "J",
+   "journey_date": "2026-12-22",
+   "od_pair": "CCU-BOM",
+   "pnr": "ZX3RX5"
+  },
+  "098-7700000192": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12476.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-12",
+   "od_pair": "MAA-DEL",
+   "pnr": "ZX3RX5"
+  },
+  "098-7700000193": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "2670.50",
+   "fare_class": "L",
+   "journey_date": "2026-12-18",
+   "od_pair": "BLR-DEL",
+   "pnr": "5AZGME"
+  },
+  "098-7700000194": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "12884.00",
+   "fare_class": "M",
+   "journey_date": "2026-12-13",
+   "od_pair": "DEL-BOM",
+   "pnr": "37CCCT"
+  },
+  "098-7700000195": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4223.99",
+   "fare_class": "Y",
+   "journey_date": "2026-12-06",
+   "od_pair": "DEL-BLR",
+   "pnr": "37CCCT"
+  },
+  "098-7700000196": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "428.16",
+   "fare_class": "C",
+   "journey_date": "2026-12-19",
+   "od_pair": "BLR-DEL",
+   "pnr": "UHVYLH"
+  },
+  "098-7700000197": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "74.12",
+   "fare_class": "Y",
+   "journey_date": "2026-12-23",
+   "od_pair": "CCU-BOM",
+   "pnr": "UHVYLH"
+  },
+  "098-7700000198": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "10334.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-19",
+   "od_pair": "MAA-DEL",
+   "pnr": "UTRFU7"
+  },
+  "098-7700000199": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "49903.99",
+   "fare_class": "C",
+   "journey_date": "2026-12-14",
+   "od_pair": "HYD-DEL",
+   "pnr": "UTRFU7"
+  },
+  "098-7700000200": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "9777.50",
+   "fare_class": "Y",
+   "journey_date": "2026-12-15",
+   "od_pair": "DEL-BLR",
+   "pnr": "BRXQN2"
+  },
+  "098-7700000201": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "61.38",
+   "fare_class": "B",
+   "journey_date": "2026-12-26",
+   "od_pair": "HYD-DEL",
+   "pnr": "W9TUPU"
+  },
+  "098-7700000202": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3765.99",
+   "fare_class": "V",
+   "journey_date": "2026-12-26",
+   "od_pair": "MAA-DEL",
+   "pnr": "D26YGQ"
+  },
+  "098-7700000203": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8032.50",
+   "fare_class": "K",
+   "journey_date": "2026-12-21",
+   "od_pair": "BOM-BLR",
+   "pnr": "D26YGQ"
+  },
+  "098-7700000204": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "79.26",
+   "fare_class": "L",
+   "journey_date": "2026-12-18",
+   "od_pair": "BLR-DEL",
+   "pnr": "G8TJ4G"
+  },
+  "098-7700000205": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "581.98",
+   "fare_class": "J",
+   "journey_date": "2026-12-19",
+   "od_pair": "CCU-BOM",
+   "pnr": "G8TJ4G"
+  },
+  "098-7700000206": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5137.00",
+   "fare_class": "K",
+   "journey_date": "2026-12-17",
+   "od_pair": "HYD-DEL",
+   "pnr": "7UYUY3"
+  },
+  "098-7700000207": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4009.25",
+   "fare_class": "K",
+   "journey_date": "2026-12-18",
+   "od_pair": "BLR-DEL",
+   "pnr": "7UYUY3"
+  },
+  "098-7700000208": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3087.00",
+   "fare_class": "Z",
+   "journey_date": "2026-12-13",
+   "od_pair": "BOM-DEL",
+   "pnr": "2QFXWR"
+  },
+  "098-7700000209": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5376.99",
+   "fare_class": "Q",
+   "journey_date": "2026-12-26",
+   "od_pair": "BOM-DEL",
+   "pnr": "9VV552"
+  },
+  "098-7700000210": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7083.99",
+   "fare_class": "B",
+   "journey_date": "2026-12-17",
+   "od_pair": "HYD-DEL",
+   "pnr": "EQG4Z3"
+  },
+  "098-7700000211": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7616.25",
+   "fare_class": "K",
+   "journey_date": "2026-12-10",
+   "od_pair": "DEL-BOM",
+   "pnr": "EQG4Z3"
+  },
+  "098-7700000212": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "80.35",
+   "fare_class": "V",
+   "journey_date": "2026-12-21",
+   "od_pair": "BLR-DEL",
+   "pnr": "ZWZEVM"
+  },
+  "098-7700000213": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "13336.00",
+   "fare_class": "Y",
+   "journey_date": "2026-12-05",
+   "od_pair": "CCU-BOM",
+   "pnr": "UPN4MD"
+  },
+  "098-7700000214": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "50102.00",
+   "fare_class": "J",
+   "journey_date": "2026-12-17",
+   "od_pair": "BOM-BLR",
+   "pnr": "UPN4MD"
+  },
+  "098-7700000215": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14597.50",
+   "fare_class": "M",
+   "journey_date": "2026-12-18",
+   "od_pair": "DEL-BLR",
+   "pnr": "GABNM9"
+  },
+  "098-7700000216": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "3690.50",
+   "fare_class": "Q",
+   "journey_date": "2026-12-05",
+   "od_pair": "DEL-BOM",
+   "pnr": "GABNM9"
+  },
+  "098-7700000217": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8107.25",
+   "fare_class": "Q",
+   "journey_date": "2026-12-27",
+   "od_pair": "BLR-DEL",
+   "pnr": "GEL975"
+  },
+  "098-7700000218": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7140.99",
+   "fare_class": "Y",
+   "journey_date": "2026-12-05",
+   "od_pair": "CCU-BOM",
+   "pnr": "RYTLCT"
+  },
+  "098-7700000219": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "10487.00",
+   "fare_class": "Y",
+   "journey_date": "2026-12-06",
+   "od_pair": "HYD-DEL",
+   "pnr": "RYTLCT"
+  },
+  "098-7700000220": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "13872.25",
+   "fare_class": "M",
+   "journey_date": "2026-12-07",
+   "od_pair": "HYD-DEL",
+   "pnr": "RRQCLM"
+  },
+  "098-7700000221": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7987.00",
+   "fare_class": "Y",
+   "journey_date": "2026-12-10",
+   "od_pair": "BLR-DEL",
+   "pnr": "R2Q4V3"
+  },
+  "098-7700000222": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5658.25",
+   "fare_class": "K",
+   "journey_date": "2026-12-25",
+   "od_pair": "CCU-BOM",
+   "pnr": "Y2MAU3"
+  },
+  "098-7700000223": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "6068.00",
+   "fare_class": "K",
+   "journey_date": "2026-12-26",
+   "od_pair": "BOM-BLR",
+   "pnr": "EH5YR2"
+  },
+  "098-7700000224": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "38375.99",
+   "fare_class": "J",
+   "journey_date": "2026-12-12",
+   "od_pair": "HYD-DEL",
+   "pnr": "BXKRJF"
+  },
+  "098-7700000225": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "9782.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-17",
+   "od_pair": "CCU-BOM",
+   "pnr": "BXKRJF"
+  },
+  "098-7700000226": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7882.99",
+   "fare_class": "Z",
+   "journey_date": "2026-12-22",
+   "od_pair": "MAA-DEL",
+   "pnr": "PV8PQ6"
+  },
+  "098-7700000227": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "13964.50",
+   "fare_class": "M",
+   "journey_date": "2026-12-08",
+   "od_pair": "BLR-DEL",
+   "pnr": "PV8PQ6"
+  },
+  "098-7700000228": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "83.14",
+   "fare_class": "Y",
+   "journey_date": "2026-12-11",
+   "od_pair": "MAA-DEL",
+   "pnr": "FT2BKV"
+  },
+  "098-7700000229": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "40.87",
+   "fare_class": "Q",
+   "journey_date": "2026-12-21",
+   "od_pair": "MAA-DEL",
+   "pnr": "FT2BKV"
+  },
+  "098-7700000230": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5415.99",
+   "fare_class": "K",
+   "journey_date": "2026-12-25",
+   "od_pair": "HYD-DEL",
+   "pnr": "VNEVFQ"
+  },
+  "098-7700000231": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "86444.50",
+   "fare_class": "C",
+   "journey_date": "2026-12-10",
+   "od_pair": "BOM-BLR",
+   "pnr": "VNEVFQ"
+  },
+  "098-7700000232": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "7651.00",
+   "fare_class": "K",
+   "journey_date": "2026-12-14",
+   "od_pair": "BLR-DEL",
+   "pnr": "BZY4B7"
+  },
+  "098-7700000233": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8965.50",
+   "fare_class": "B",
+   "journey_date": "2026-12-28",
+   "od_pair": "CCU-BOM",
+   "pnr": "HTQC3C"
+  },
+  "098-7700000234": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "5359.00",
+   "fare_class": "V",
+   "journey_date": "2026-12-25",
+   "od_pair": "DEL-BOM",
+   "pnr": "CVMQ9S"
+  },
+  "098-7700000235": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "4703.00",
+   "fare_class": "M",
+   "journey_date": "2026-12-26",
+   "od_pair": "DEL-BLR",
+   "pnr": "CVMQ9S"
+  },
+  "098-7700000236": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "8624.50",
+   "fare_class": "K",
+   "journey_date": "2026-12-21",
+   "od_pair": "BOM-BLR",
+   "pnr": "HCWPYF"
+  },
+  "098-7700000237": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "10946.99",
+   "fare_class": "Y",
+   "journey_date": "2026-12-27",
+   "od_pair": "MAA-DEL",
+   "pnr": "HCWPYF"
+  },
+  "098-7700000238": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "84078.25",
+   "fare_class": "D",
+   "journey_date": "2026-12-22",
+   "od_pair": "BLR-DEL",
+   "pnr": "6DP5J9"
+  },
+  "098-7700000239": {
+   "airline_code": "AI",
+   "currency": "INR",
+   "fare_amount": "14428.25",
+   "fare_class": "Y",
+   "journey_date": "2026-12-09",
+   "od_pair": "BLR-DEL",
+   "pnr": "LRSRDL"
+  },
+  "098-7700000240": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "59.67",
+   "fare_class": "K",
+   "journey_date": "2026-12-23",
+   "od_pair": "BLR-DEL",
+   "pnr": "98RRA6"
+  },
+  "098-7700000241": {
+   "airline_code": "UA",
+   "currency": "USD",
+   "fare_amount": "63.04",
+   "fare_class": "L",
+   "journey_date": "2026-12-10",
+   "od_pair": "CCU-BOM",
+   "pnr": "98RRA6"
+  }
+ },
+ "source": "synthetic (make_ref.py, seed 7)",
+ "version": "1.0"
+}
