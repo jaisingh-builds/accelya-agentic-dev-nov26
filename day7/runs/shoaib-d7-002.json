@@ -1,0 +1,117 @@
+{
+ "run": "shoaib-d7-002",
+ "sent": [
+  {
+   "story": "flex",
+   "event_id": "evt-HCWPYF-01",
+   "pnr": "HCWPYF",
+   "via": "api",
+   "http": 200,
+   "expect": "R-FLEX"
+  },
+  {
+   "story": "saver",
+   "event_id": "evt-BZPVS5-01",
+   "pnr": "BZPVS5",
+   "via": "api",
+   "http": 200,
+   "expect": "R-SAVER"
+  },
+  {
+   "story": "highvalue",
+   "event_id": "evt-PURWS4-01",
+   "pnr": "PURWS4",
+   "via": "api",
+   "http": 200,
+   "expect": "R-HIGHVALUE"
+  },
+  {
+   "story": "unknown",
+   "event_id": "evt-LBPZKB-01",
+   "pnr": "LBPZKB",
+   "via": "api",
+   "http": 200,
+   "expect": "R-UNKNOWN"
+  },
+  {
+   "story": "mismatch",
+   "event_id": "evt-GN2KKV-01",
+   "pnr": "GN2KKV",
+   "via": "api",
+   "http": 200,
+   "expect": "R-FAREMISMATCH"
+  },
+  {
+   "story": "noshow",
+   "event_id": "evt-ZWZEVM-01",
+   "pnr": "ZWZEVM",
+   "via": "api",
+   "http": 200,
+   "expect": "R-NOSHOW"
+  },
+  {
+   "story": "twice",
+   "event_id": "evt-WK6WL7-01",
+   "pnr": "WK6WL7",
+   "via": "api",
+   "http": 200,
+   "expect": "R-SAVER"
+  },
+  {
+   "story": "twice",
+   "event_id": "evt-WK6WL7-02",
+   "pnr": "WK6WL7",
+   "via": "api",
+   "http": 200,
+   "expect": "R-DUPREFUND"
+  },
+  {
+   "story": "late",
+   "event_id": "evt-6T2PPE-03",
+   "pnr": "6T2PPE",
+   "via": "api",
+   "http": 200,
+   "expect": "R-SAVER"
+  },
+  {
+   "story": "late",
+   "event_id": "evt-6T2PPE-02",
+   "pnr": "6T2PPE",
+   "via": "api",
+   "http": 200,
+   "expect": "R-STALE"
+  },
+  {
+   "story": "replay",
+   "event_id": "evt-HCWPYF-01",
+   "pnr": "HCWPYF",
+   "via": "sqs",
+   "http": null,
+   "expect": "duplicate"
+  },
+  {
+   "story": "conflict",
+   "event_id": "evt-BZPVS5-01",
+   "pnr": "BZPVS5",
+   "via": "sqs",
+   "http": null,
+   "expect": "R-CONFLICT"
+  },
+  {
+   "story": "bypass",
+   "event_id": "evt-2JBEHN-01",
+   "pnr": "2JBEHN",
+   "via": "sqs",
+   "http": null,
+   "expect": "R-INVALID"
+  },
+  {
+   "story": "poison",
+   "event_id": "evt-PZN002-01",
+   "pnr": "PZN002",
+   "via": "api",
+   "http": 200,
+   "expect": "dlq"
+  }
+ ]
+}

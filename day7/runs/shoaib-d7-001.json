@@ -1,0 +1,109 @@
+{
+ "run": "shoaib-d7-001",
+ "sent": [
+  {
+   "story": "flex",
+   "event_id": "evt-AUSZE3-01",
+   "pnr": "AUSZE3",
+   "via": "api",
+   "http": 200,
+   "expect": "R-FLEX"
+  },
+  {
+   "story": "saver",
+   "event_id": "evt-7UYUY3-01",
+   "pnr": "7UYUY3",
+   "via": "api",
+   "http": 200,
+   "expect": "R-SAVER"
+  },
+  {
+   "story": "highvalue",
+   "event_id": "evt-WNT68R-01",
+   "pnr": "WNT68R",
+   "via": "api",
+   "http": 200,
+   "expect": "R-HIGHVALUE"
+  },
+  {
+   "story": "unknown",
+   "event_id": "evt-GESFPG-01",
+   "pnr": "GESFPG",
+   "via": "api",
+   "http": 200,
+   "expect": "R-UNKNOWN"
+  },
+  {
+   "story": "mismatch",
+   "event_id": "evt-PAW4ZM-01",
+   "pnr": "PAW4ZM",
+   "via": "api",
+   "http": 200,
+   "expect": "R-FAREMISMATCH"
+  },
+  {
+   "story": "noshow",
+   "event_id": "evt-T5WNZ5-01",
+   "pnr": "T5WNZ5",
+   "via": "api",
+   "http": 200,
+   "expect": "R-NOSHOW"
+  },
+  {
+   "story": "twice",
+   "event_id": "evt-9J9MAV-01",
+   "pnr": "9J9MAV",
+   "via": "api",
+   "http": 200,
+   "expect": "R-SAVER"
+  },
+  {
+   "story": "twice",
+   "event_id": "evt-9J9MAV-02",
+   "pnr": "9J9MAV",
+   "via": "api",
+   "http": 200,
+   "expect": "R-DUPREFUND"
+  },
+  {
+   "story": "late",
+   "event_id": "evt-9X6UEH-03",
+   "pnr": "9X6UEH",
+   "via": "api",
+   "http": 200,
+   "expect": "R-SAVER"
+  },
+  {
+   "story": "late",
+   "event_id": "evt-9X6UEH-02",
+   "pnr": "9X6UEH",
+   "via": "api",
+   "http": 200,
+   "expect": "R-STALE"
+  },
+  {
+   "story": "replay",
+   "event_id": "evt-AUSZE3-01",
+   "pnr": "AUSZE3",
+   "via": "sqs",
+   "http": null,
+   "expect": "duplicate"
+  },
+  {
+   "story": "conflict",
+   "event_id": "evt-7UYUY3-01",
+   "pnr": "7UYUY3",
+   "via": "sqs",
+   "http": null,
+   "expect": "R-CONFLICT"
+  },
+  {
+   "story": "bypass",
+   "event_id": "evt-VNEVFQ-01",
+   "pnr": "VNEVFQ",
+   "via": "sqs",
+   "http": null,
+   "expect": "R-INVALID"
+  }
+ ]
+}
