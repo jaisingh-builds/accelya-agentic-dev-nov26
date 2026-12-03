@@ -152,6 +152,8 @@ def _decide_record(raw, cid, started):
         parsed = json.loads(body)
         eid = parsed.get("event_id")
         key_id = eid if isinstance(eid, str) and EVENT_ID_RE.match(eid) else raw["messageId"]
+        if key_id == eid:
+            logger.append_keys(event_id=eid)                              # so the trail (and check_decisions) can find it
         emitter.quarantine("schema", key_id, body)
         rec = _record({k: v for k, v in parsed.items() if isinstance(v, str)}, cid, "REJECT", "R-INVALID", ZERO,
                       decision_id=key_id)
