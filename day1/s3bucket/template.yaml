@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Accelya M1 - a private, encrypted S3 bucket for ticket-issue files.
+  Name: accelya-m<module>-<learner>-<purpose>-<account-id>.
+
+Parameters:
+  LearnerId:
+    Type: String
+    Description: Your short learner id, lowercase (e.g. suhita)
+    AllowedPattern: '^[a-z0-9-]{2,20}$'
+    ConstraintDescription: 2-20 chars, lowercase letters, digits, hyphen
+  Module:
+    Type: String
+    Default: '1'
+    AllowedPattern: '^[0-9]{1,2}$'
+    Description: Course module number (goes into the name as m<Module>)
+  Purpose:
+    Type: String
+    Default: data
+    AllowedPattern: '^[a-z0-9-]{2,15}$'
+    Description: Short purpose tag in the name (e.g. data, landing, archive)
+  Versioning:
+    Type: String
+    AllowedValues: [Enabled, Suspended]
+    Default: Enabled
+    Description: Enabled keeps every version of every file (audit). Suspended for scratch buckets.
+  ExpireDays:
+    Type: Number
+    Default: 30
+    MinValue: 1
+    MaxValue: 3650
+    Description: Delete objects (and old versions) after this many days - keeps the sandbox tidy
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'accelya-m${Module}-${LearnerId}-${Purpose}-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:          # never public (sandbox rule)
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced   # ACLs off
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: !Ref Versioning
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-objects
+            Status: Enabled
+            ExpirationInDays: !Ref ExpireDays
+            NoncurrentVersionExpiration:
+              NoncurrentDays: !Ref ExpireDays
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      Tags:
+        - Key: course
+          Value: accelya-agentic-dev
+        - Key: learner
+          Value: !Ref LearnerId
+
+  # Refuse any request that is not over TLS. Deny-only: it narrows access, never widens it.
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt Bucket.Arn
+              - !Sub '${Bucket.Arn}/*'
+            Condition:
+              Bool: { 'aws:SecureTransport': 'false' }
+
+  # ---------- Upload watcher: every file copied in -> one JSON log line ----------
+  WatcherLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/accelya-m${Module}-${LearnerId}-${Purpose}-watcher'
+      RetentionInDays: 7
+
+  WatcherRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'accelya-m${Module}-${LearnerId}-${Purpose}-watcher-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: watcher
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadObjectMetadata          # HeadObject (correlation-id) needs s3:GetObject
+                Effect: Allow
+                Action: s3:GetObject
+                # !Sub with the name, not !GetAtt, avoids a bucket<->function cycle
+                Resource: !Sub 'arn:aws:s3:::accelya-m${Module}-${LearnerId}-${Purpose}-${AWS::AccountId}/*'
+              - Sid: ListVersionsForDuplicateCheck   # ListObjectVersions is a bucket-level action
+                Effect: Allow
+                Action: s3:ListBucketVersions
+                Resource: !Sub 'arn:aws:s3:::accelya-m${Module}-${LearnerId}-${Purpose}-${AWS::AccountId}'
+              - Sid: WriteOwnLogGroupOnly
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/accelya-m${Module}-${LearnerId}-${Purpose}-watcher:*'
+
+  WatcherFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: WatcherLogGroup
+    Properties:
+      FunctionName: !Sub 'accelya-m${Module}-${LearnerId}-${Purpose}-watcher'
+      CodeUri: src/watcher/
+      Handler: app.handler
+      Runtime: python3.12
+      MemorySize: 128
+      Timeout: 15
+      Role: !GetAtt WatcherRole.Arn
+      Environment:
+        Variables:
+          LEARNER_ID: !Ref LearnerId
+          SERVICE_NAME: !Sub 'accelya-m${Module}-${Purpose}-watcher'
+      EventInvokeConfig:
+        MaximumRetryAttempts: 2
+        MaximumEventAgeInSeconds: 3600
+      Events:
+        FileCopiedIn:
+          Type: S3
+          Properties:
+            Bucket: !Ref Bucket
+            Events: s3:ObjectCreated:*
+
+Outputs:
+  BucketName:
+    Value: !Ref Bucket
+  BucketArn:
+    Value: !GetAtt Bucket.Arn
+  WatcherLogGroup:
+    Description: Watch it with  aws logs tail <this> --follow
+    Value: !Ref WatcherLogGroup

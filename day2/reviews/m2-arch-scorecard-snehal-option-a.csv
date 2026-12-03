@@ -1,0 +1,8 @@
+dimension,what a 3 looks like,option_A,option_B,option_C,evidence (one line per option)
+correctness,meets the volume + ordering + decision-visibility requirements,1,,,"A: volume and settlement visibility met (SQS buffer, GSI query), but ordering is per ticket_number not per PNR so a re-booking on a new ticket can overtake its cancellation (arch L12, L41), and same-group deferral with maxReceiveCount 3 sends healthy later messages to the DLQ with the failed one (L24, L38, L85)"
+security,no public endpoints; IAM scoped per hop; no PII in logs,2,,,"A: IAM named actions on ARNs and no PII in logs, but a public REST API endpoint (SigV4, L20, L37), raw body with passenger_name/contact_email held in queue + DLQ for 14 days (L50, L109), settlement role trusts the account root (L113)"
+observability,correlation_id survives every hop; follows the logging contract,2,,,"A: correlation_id API header -> SQS attribute -> Lambda logs, contract check CONFORMANT locally (HITL L22), but not stored on the decision record so the settlement hop traces by event_id only (L57, L81); alarms have no actions (L114)"
+scalability,handles the disruption peak; retries + DLQ are designed in,2,,,"A: FIFO far above 50/min, partial batch, DLQ and redrive script designed, but the receive-count drain dead-letters healthy messages and redrive loses order (L90)"
+cost,cheapest option that meets the requirements at this volume,2,,,"A: ~$0.40-0.80/month, 1 Lambda, no S3, but API Gateway adds request cost and the estimate is unverified (L105-106)"
+TOTAL (/15),,9,,,"A: REVISE - fix the ordering key (pnr), the DLQ drain and PII in the queue first"
+option (what it is),,"Snehal - Option A: API Gateway -> SQS FIFO (group=ticket_number) -> Lambda -> DynamoDB",,,

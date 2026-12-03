@@ -5,12 +5,12 @@ L=${1:?usage: cleanup_day1.sh <learner-id>}
 export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-us-east-1}
 [ -n "${AWS_PROFILE:-}" ] || { aws configure list-profiles 2>/dev/null | grep -qx accelya && export AWS_PROFILE=accelya; }
 ACCT=$(aws sts get-caller-identity --query Account --output text)
-BUCKET="accelya-m1-${L}-${ACCT}"
+for BUCKET in "accelya-m1-${L}-${ACCT}" "accelya-m1-${L}-rowcount-${ACCT}"; do
+  echo "Emptying s3://${BUCKET} ..."
+  aws s3 rm "s3://${BUCKET}" --recursive || true
+done
 
-echo "Emptying s3://${BUCKET} ..."
-aws s3 rm "s3://${BUCKET}" --recursive || true
-
-for STACK in "accelya-m1-${L}" "accelya-m1-${L}-dup"; do
+for STACK in "accelya-m1-${L}" "accelya-m1-${L}-dup" "accelya-m1-${L}-rowcount"; do
   if aws cloudformation describe-stacks --stack-name "$STACK" >/dev/null 2>&1; then
     echo "Deleting stack $STACK ..."
     sam delete --stack-name "$STACK" --no-prompts --region "$AWS_DEFAULT_REGION"
