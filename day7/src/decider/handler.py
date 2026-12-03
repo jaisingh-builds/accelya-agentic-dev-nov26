@@ -109,10 +109,12 @@ def quarantine(record, cid):
     """5c schema failure: a DATA problem, decided as REJECT R-INVALID, never retried."""
     body = json.loads(record.body)
     raw_id = body.get("event_id")
-    key_id = raw_id if isinstance(raw_id, str) and EVENT_ID.match(raw_id) else record.message_id
+    valid_id = isinstance(raw_id, str) and EVENT_ID.match(raw_id) is not None
+    key_id = raw_id if valid_id else record.message_id
     emitter.quarantine("schema", key_id, record.body)
     emitter.emit(decision_record(body, cid, "REJECT", "R-INVALID", "0.00", decision_id=key_id))
-    logger.info("refund.decided", extra={"decision": "REJECT", "refund_rule_id": "R-INVALID"})
+    logger.info("refund.decided", extra={"decision": "REJECT", "refund_rule_id": "R-INVALID",
+                                         **({"event_id": raw_id} if valid_id else {})})
 
 
 def decide_and_commit(event, cid, started):
