@@ -107,7 +107,10 @@ def _reject_invalid(record, cid, t0):
         claimed = json.loads(record.body).get("event_id")
     except (ValueError, AttributeError):
         claimed = None
-    key_id = claimed if isinstance(claimed, str) and EVENT_ID_PATTERN.match(claimed) else record.message_id
+    has_id = isinstance(claimed, str) and bool(EVENT_ID_PATTERN.match(claimed))
+    key_id = claimed if has_id else record.message_id
+    if has_id:
+        logger.append_keys(event_id=claimed)           # a well-formed id is safe to log and lets the trail find it
     emitter.quarantine("schema", key_id, record.body)
     emitter.emit({"decision_id": key_id, "event_id": key_id, "correlation_id": cid, "decision": "REJECT",
                   "refund_rule_id": "R-INVALID", "refund_amount": ZERO, "pins": _pins()})
