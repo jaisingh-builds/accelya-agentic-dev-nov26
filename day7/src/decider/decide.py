@@ -27,9 +27,65 @@ Money: Decimal only, refund_amount = fare * refund_pct / 100, ROUND_HALF_UP to 2
 Every refund_amount that isn't a computed refund is "0.00".
 """
 from collections import namedtuple
+from decimal import ROUND_HALF_UP, Decimal
 
 Decision = namedtuple("Decision", "decision refund_rule_id refund_amount new_state")
 
+ZERO = "0.00"
+CENTS = Decimal("0.01")
+ALREADY_DECIDED = {
+    "REVIEW": ("MANUAL_REVIEW", "R-DUPPENDING"),
+    "REFUNDED": ("REJECT", "R-DUPREFUND"),
+    "CLOSED": ("REJECT", "R-DECIDED"),
+}
+
+
+def _is_stale(event, ticket):
+    """Older than the ticket's last event. Timestamps are all UTC 'YYYY-MM-DDTHH:MM:SSZ', so they compare as text;
+    a tie on the timestamp is broken by event_id."""
+    if ticket.get("last_event_ts") is None:
+        return False
+    return (event["cancellation_timestamp"], event["event_id"]) < (ticket["last_event_ts"], ticket["last_event_id"] or "")
+
+
+def _rule(ref, rule_id):
+    return next(r for r in ref.rules["rules"] if r["id"] == rule_id)
+
+
+def _fare_family(ref, fare_class):
+    return next((fam for fam, classes in ref.rules["fare_families"].items() if fare_class in classes), None)
+
 
 def decide(event, ticket, booking, ref):
-    raise NotImplementedError("Lab 2: implement decide()")
+    state = ticket["state"]
+
+    # 1. stale: an older event never changes the ticket
+    if _is_stale(event, ticket):
+        return Decision("REJECT", "R-STALE", ZERO, state)
+
+    # 2. the ticket already has a decision
+    if state in ALREADY_DECIDED:
+        decision, rule_id = ALREADY_DECIDED[state]
+        return Decision(decision, rule_id, ZERO, state)
+
+    # 3. the event's fare and currency are claims; the booking is the truth
+    booking_fare = Decimal(booking["fare_amount"])
+    if Decimal(event["fare_amount"]) != booking_fare or event["currency"] != booking["currency"]:
+        return Decision("MANUAL_REVIEW", "R-FAREMISMATCH", ZERO, "REVIEW")
+
+    # 4. Day 2 rules, first match wins
+    if event["no_show_flag"] is True:
+        return Decision(_rule(ref, "R-NOSHOW")["decision"], "R-NOSHOW", ZERO, "CLOSED")
+    if event["departure_status"] == "departed":
+        return Decision(_rule(ref, "R-DEPARTED")["decision"], "R-DEPARTED", ZERO, "CLOSED")
+    family = _fare_family(ref, booking["fare_class"])
+    if family is None:
+        return Decision(_rule(ref, "R-UNKNOWN")["decision"], "R-UNKNOWN", ZERO, "REVIEW")
+
+    # 5. fare family: compute, round, then compare the ROUNDED amount with the per-currency threshold
+    rule = _rule(ref, f"R-{family}")
+    refund = (booking_fare * Decimal(rule["refund_pct"]) / Decimal(100)).quantize(CENTS, rounding=ROUND_HALF_UP)
+    threshold = Decimal(ref.policy["high_value_threshold"][booking["currency"]])
+    if refund >= threshold:
+        return Decision("MANUAL_REVIEW", "R-HIGHVALUE", str(refund), "REVIEW")
+    return Decision(rule["decision"], rule["id"], str(refund), "REFUNDED")
