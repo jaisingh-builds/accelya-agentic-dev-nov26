@@ -1,0 +1,4 @@
+# Ticket-batch CSVs are stored byte-for-byte with CRLF line endings (as real
+# settlement files arrive). Do not let core.autocrlf normalise them, otherwise
+# Git GUIs (TortoiseGit, VS Code) report them as modified on Windows.
+day*/data/*.csv -text
