@@ -1,5 +1,10 @@
-# Lab 4: write the Logs Insights query that rebuilds the dead-letter trail for ONE correlation_id (prompt Part C).
-# trail.py replaces {correlation_id}, runs this across the decider's log group AND the DLQ observations log group,
-# and checks the result against the standard (day7/scripts/trail.py docstring). Lines starting with # are comments in Logs Insights too.
-fields @timestamp, @message
-| limit 5
+# Lab 4: the dead-letter trail for ONE correlation_id, from logs alone (prompt Part C).
+# trail.py replaces {correlation_id}, runs this across the decider's log group ($LG) AND the DLQ observations
+# log group ($OBS), and checks the result against the standard (day7/scripts/trail.py docstring).
+# Rows: one event.retrying / event.dead_lettering (ERROR) per failed attempt from the decider, plus the one
+# dlq.observed (INFO) line dlq_watch.py writes when it first sees the message in the DLQ. Oldest first.
+# Only identifiers and classification are returned: no @message, no payload field.
+filter correlation_id = "{correlation_id}"
+  and message in ["event.retrying", "event.dead_lettering", "dlq.observed"]
+| fields ts, message, correlation_id, message_id, event_id, attempt, error_type, error_code, boundary, service, code_version
+| sort ts asc
