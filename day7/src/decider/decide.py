@@ -27,9 +27,54 @@ Money: Decimal only, refund_amount = fare * refund_pct / 100, ROUND_HALF_UP to 2
 Every refund_amount that isn't a computed refund is "0.00".
 """
 from collections import namedtuple
+from decimal import ROUND_HALF_UP, Decimal
 
 Decision = namedtuple("Decision", "decision refund_rule_id refund_amount new_state")
 
+ZERO = "0.00"
+CENT = Decimal("0.01")
+ALREADY_DECIDED = {
+    "REVIEW": ("MANUAL_REVIEW", "R-DUPPENDING"),
+    "REFUNDED": ("REJECT", "R-DUPREFUND"),
+    "CLOSED": ("REJECT", "R-DECIDED"),
+}
+DECISION_STATE = {"APPROVE": "REFUNDED", "REJECT": "CLOSED", "MANUAL_REVIEW": "REVIEW"}
+
+
+def _rule(ref, rule_id):
+    return next(r for r in ref.rules["rules"] if r["id"] == rule_id)
+
+
+def _family(ref, fare_class):
+    return next((f for f, classes in ref.rules["fare_families"].items() if fare_class in classes), None)
+
 
 def decide(event, ticket, booking, ref):
-    raise NotImplementedError("Lab 2: implement decide()")
+    state = ticket["state"]
+
+    if ticket.get("last_event_ts") is not None and \
+            (event["cancellation_timestamp"], event["event_id"]) < (ticket["last_event_ts"], ticket["last_event_id"]):
+        return Decision("REJECT", "R-STALE", ZERO, state)
+
+    if state in ALREADY_DECIDED:
+        decision, rule_id = ALREADY_DECIDED[state]
+        return Decision(decision, rule_id, ZERO, state)
+
+    if Decimal(event["fare_amount"]) != Decimal(booking["fare_amount"]) or event["currency"] != booking["currency"]:
+        return Decision("MANUAL_REVIEW", "R-FAREMISMATCH", ZERO, "REVIEW")
+
+    if event["no_show_flag"]:
+        rule_id = "R-NOSHOW"
+    elif event["departure_status"] == "departed":
+        rule_id = "R-DEPARTED"
+    else:
+        family = _family(ref, event["fare_class"])
+        rule_id = f"R-{family}" if family else "R-UNKNOWN"
+    rule = _rule(ref, rule_id)
+    if rule["decision"] != "APPROVE":
+        return Decision(rule["decision"], rule_id, ZERO, DECISION_STATE[rule["decision"]])
+
+    refund = (Decimal(booking["fare_amount"]) * Decimal(rule["refund_pct"]) / Decimal(100)).quantize(CENT, ROUND_HALF_UP)
+    if refund >= Decimal(ref.policy["high_value_threshold"][booking["currency"]]):
+        return Decision("MANUAL_REVIEW", "R-HIGHVALUE", str(refund), "REVIEW")
+    return Decision("APPROVE", rule_id, str(refund), "REFUNDED")
