@@ -120,7 +120,10 @@ def _reject_invalid(record, cid, started):
         raw = {}
     raw = raw if isinstance(raw, dict) else {}
     event_id = _str(raw, "event_id")
-    key_id = event_id if event_id and EVENT_ID_OK.fullmatch(event_id) else record["messageId"]
+    valid_id = bool(event_id and EVENT_ID_OK.fullmatch(event_id))
+    key_id = event_id if valid_id else record["messageId"]
+    if valid_id:
+        logger.append_keys(event_id=event_id)
     emitter.quarantine("schema", key_id, record["body"])
     rec = _record(raw, cid, "REJECT", "R-INVALID", "0.00", decision_id=key_id)
     emitter.emit(rec)
