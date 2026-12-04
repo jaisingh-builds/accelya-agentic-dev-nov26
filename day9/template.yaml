@@ -209,7 +209,7 @@ Resources:
         - {Id: e, ReturnData: false, MetricStat: {Metric: {Namespace: AWS/Lambda, MetricName: Errors, Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m4-${LearnerId}-processor'}]}, Period: 300, Stat: Sum}}
         - {Id: t, ReturnData: false, MetricStat: {Metric: {Namespace: AWS/Lambda, MetricName: Throttles, Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m4-${LearnerId}-processor'}]}, Period: 300, Stat: Sum}}
         - {Id: d, ReturnData: false, MetricStat: {Metric: {Namespace: AWS/Lambda, MetricName: AsyncEventsDropped, Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m4-${LearnerId}-processor'}]}, Period: 300, Stat: Sum}}
-        - {Id: failed, ReturnData: true, Expression: 'FILL(e, 0) + FILL(t, 0) + FILL(d, 0)', Label: processor errors, throttles and dropped events}
+        - {Id: failed, ReturnData: true, Expression: 'FILL(e, 0) + FILL(t, 0) + FILL(d, 0)', Label: 'processor errors, throttles and dropped events'}
       ComparisonOperator: GreaterThanOrEqualToThreshold
       Threshold: 1
       EvaluationPeriods: 1
