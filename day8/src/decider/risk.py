@@ -31,20 +31,50 @@ apply(d, recommendation) -> Decision   (d is decide()'s APPROVE)
   anything else       -> ValueError
   The model can hold a refund for a human. It can never refuse one: only a reviewer rejects (H1).
 """
-from decide import Decision  # noqa: F401  (apply() returns one)
+import math
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from decide import Decision
+
+_HELD = {"manual_review": "R-RISK", "reject_suggested": "R-RISKHIGH", "no_model": "R-NOMODEL"}
 
 
 def should_score(d):
-    raise NotImplementedError("Lab 3: see the module docstring")
+    return d.decision == "APPROVE"
+
+
+def _utc(ts):
+    return datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
 def features(event, booking, refund_amount, ref):
-    raise NotImplementedError("Lab 3: see the module docstring")
+    threshold = Decimal(ref.policy["high_value_threshold"][event["currency"]])
+    departure_day = datetime.fromisoformat(booking["journey_date"]).replace(tzinfo=timezone.utc)
+    hours = max((departure_day - _utc(event["cancellation_timestamp"])).total_seconds() / 3600, 0)
+    families = ref.rules["fare_families"]
+    return {
+        "amount_ratio": round(float(Decimal(refund_amount) / threshold), 4),
+        "log_hours": round(math.log1p(hours), 4),
+        "family_business": int(event["fare_class"] in families["BUSINESS"]),
+        "family_saver": int(event["fare_class"] in families["SAVER"]),
+    }
 
 
 def recommend(score, bands):
-    raise NotImplementedError("Lab 3: see the module docstring")
+    if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score) or not 0 <= score <= 1:
+        return "no_model"
+    s = Decimal(str(score))
+    if s < Decimal(bands["manual_review"]):
+        return "auto_approve"
+    if s < Decimal(bands["reject_suggested"]):
+        return "manual_review"
+    return "reject_suggested"
 
 
 def apply(d, recommendation):
-    raise NotImplementedError("Lab 3: see the module docstring")
+    if recommendation == "auto_approve":
+        return d
+    if recommendation not in _HELD:
+        raise ValueError(f"unknown recommendation: {recommendation!r}")
+    return Decision("MANUAL_REVIEW", _HELD[recommendation], d.refund_amount, "REVIEW")
