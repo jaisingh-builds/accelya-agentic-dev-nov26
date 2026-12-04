@@ -13,7 +13,7 @@ One row per hop. Paste the log line's time, log group and message; the correlati
 | 3 | ecs(enrich) -> s3(curated/)  the ticket curated | | | `job.finished` | `<run>-job` |
 | 4 | sqs(refund_events) -> lambda(decider)  the cancellation decided | | | `refund.decided` | `<run>-<PNR>` |
 | 5 | lambda(decider) -> sagemaker(refund_risk)  scored (if an APPROVE) | | | `inference.scored` | `<run>-<PNR>` |
-| 6 | projected settlement: fare - approved refund | (Lab 2, Athena) | – | `13_settlement_adjustment` row | – |
+| 6 | projected settlement: fare - approved refund | (Lab 2, Athena) | – | your settlement query's row | – |
 
 **Where the trace is thinnest:** hops 1-3 are file- and job-level (`<run>-batch`, `<run>-job`), hops 4-5 are per PNR.
 What would it take to make the batch side per PNR too, and is it worth it?
@@ -32,11 +32,11 @@ What would it take to make the batch side per PNR too, and is it worth it?
 
 | Check | Before | After |
 |---|---|---|
-| `snapshot.py`: idempotency / tickets / decisions sha256 (first 16) | | |
-| `replay.py`: events replayed | – | |
-| `snapshot.py --replay rp<id> --expect 6`: outcomes of THIS replay | – | |
-| `11_reconcile.sql`: rows OK | | |
-| `snapshot.py --compare`: verdict | – | |
+| Before: idempotency / tickets / decisions (your fingerprint) | | |
+| Your replay: events sent | – | |
+| Outcomes of THIS replay in the decider log (all of them) | – | |
+| Your reconciliation query: every event ID OK | | |
+| After vs before: verdict | – | |
 | `day10/tests/run_tests.py`: determinism | | |
 
 **The two claims, kept apart:** replay idempotency (this run, this state) holds because: ___ · fresh-state determinism (local test) holds because: ___

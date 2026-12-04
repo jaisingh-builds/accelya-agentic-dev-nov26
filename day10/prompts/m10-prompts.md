@@ -1,6 +1,6 @@
 # Day 10 prompts
 
-The capstone is evidence work: give the assistant the OUTPUT (traces, query results, snapshots), not the code, and
+For evidence questions, give the assistant the OUTPUT (traces, query results, before/after state), not the code, and
 make it argue from that. Keep every prompt and the answer you used: row 12 of the review asks for them.
 
 ## Part A1 - read the trace
@@ -17,14 +17,13 @@ make it argue from that. Keep every prompt and the answer you used: row 12 of th
 
 ## Part A3 - explain why the replay held
 
-> Here are `snapshot.py --save before`, the `replay.py` output, `insights.py by_message 5` and `snapshot.py --compare
-> before` (pasted). In three sentences: what the replay sent, which step of the decider made it safe (name it as in
+> Here are my before-state fingerprint, my replay output, `insights.py by_message 5` and my after-state comparison (pasted). In three sentences: what the replay sent, which step of the decider made it safe (name it as in
 > the reference architecture), and one kind of event this replay would NOT leave unchanged, with the reason.
 
 ## Part B - review a peer (critical by design)
 
 > You are reviewing another team's capstone against this checklist (paste `m10-readiness-review.template.md`).
-> Their evidence: (paste their trace note, query results, snapshot compare, run_tests outputs). Score each row 0-2,
+> Their evidence: (paste their trace note, query results, before/after comparison, run_tests outputs). Score each row 0-2,
 > and score 1 at most where the evidence is a claim, not an output. Then give the three fixes that would most reduce
 > the risk of paying the wrong amount or paying twice. Don't praise; don't soften.
 

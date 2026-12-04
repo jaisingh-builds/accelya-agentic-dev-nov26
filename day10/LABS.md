@@ -11,14 +11,14 @@ two links go into your backlog as the next increments.
 In the afternoon each of you presents, reviews a peer against the production-readiness checklist, and leaves with
 a backlog.
 
-The capstone is pre-wired: you connect what Modules 4 to 8 built. You don't write new services.
+You build the capstone: the integration code that connects what Modules 4 to 8 built, the reconciliation and settlement queries, and the replay.
 
 | Part | Lab | What you do | Where |
 |---|---|---|---|
 | Brief | 0 | Sync, branch, deploy the estate and the capstone stack; determinism 3/3 | AWS + local |
-| A | 1 | One run: ticket issue → curated → cancellation → decision; trace one PNR | AWS |
-| A | 2 | Reconcile by event ID and project settlement: five Athena queries across the flow | AWS |
-| A | 3 | Replay the run; count every outcome; prove the downstream state is unchanged | AWS |
+| A | 1 | Build the flow (ticket issue → curated → cancellation → decision); run it; trace one PNR | AWS |
+| A | 2 | Write the queries: every event ID accounted for, projected settlement | AWS |
+| A | 3 | Write the replay; prove the downstream state is unchanged | AWS |
 | B | 4 | 5-minute walkthrough, peer review against the checklist, trainer critique, backlog | room |
 | Close | 5 | Clean up everything; the take-home readiness check | AWS |
 
@@ -44,63 +44,68 @@ python3 day10/tests/run_tests.py               # determinism 3/3 -> DETERMINISTI
 source day10/scripts/env.sh $L                 # Day 9's names + capstone: accelya-m10-<id> DB10=accelya_m10_<id> WG10=...
 ```
 
-## Lab 1 - one run, booking to settlement; trace one PNR
+## Part A - build the capstone (Labs 1-3): you write the code
 
-`capstone_flow.py` is the wiring. It turns six bookings into an airline ticket-issue file and pushes it through the
-batch processor (Module 4). It copies the validated output to the enrich job's input and runs the job (Module 5).
-Then it cancels the same six tickets through the API (Modules 6-8). Every correlation_id starts with the run id.
+This is the capstone: **you build the integration**. Use your assistant (Devin or Copilot), the code you wrote in
+Days 4-8, and the facts below. Put everything you write in `day10/capstone/` on your branch. Evidence goes in
+`day10/design/m10-trace-<id>.md` (copy it from `m10-trace.template.md`).
+
+Given: your estate (Lab 0), the m10 Athena tables, `day9/scripts/insights.py` (traces), `day10/scripts/athena10.py`
+(runs any `.sql` file in your workgroup, `{run}` becomes the run id), `day9/scripts/queues.sh`.
+
+### Lab 1 - R1 + R2: run the flow end to end, trace one PNR (45 min)
+
+Write `day10/capstone/capstone_flow.py --run <id>-d10-001` that does, in order:
+
+1. **Booking -> ticket issue.** Pick 6 bookings of airline `AI` from `day8/src/decider/ref/bookings.json` (the decider
+   knows them). Write `ticket_issue_AI_<YYYY-MM-DD>_<run>.csv` with the Module 4 columns:
+   `pnr,ticket_number,airline_code,fare_class,od_pair,issue_date,fare_amount,currency,agency_iata` (issue_date = today).
+   Check the rows pass `day4/src/processor/rules/validation_rules.json` first. Tip: one high-value fare gives you a
+   MANUAL_REVIEW to follow.
+2. **Module 4.** Upload to `s3://$B4/raw/<file>` with metadata `correlation-id=<run>-batch`. Wait for
+   `s3://$B4/manifests/business_date=<today>/<file>.manifest.json`.
+3. **Wire 4 -> 5.** Copy the file's `validated/` output from `$B4` to the same key in `$B5`.
+4. **Module 5.** `ecs run-task` on cluster `$CL5`, task definition `$TD5`, Fargate, subnet `$SUBNET5`, security group
+   `$SG5`, public IP on, container `enrich` with env `CORRELATION_ID=<run>-job`. Wait for STOPPED, exit 0.
+5. **Warm the model:** `python3 day8/scripts/invoke_model.py --warm` (a cold endpoint gives R-NOMODEL).
+6. **Modules 6-8.** POST one cancellation per ticket to `$API` with headers `x-api-key: $KEY` and
+   `X-Correlation-Id: <run>-<PNR>`. The event schema is Day 6's `cancellation-event.v1.json`; `event_id` must be unique.
+
+Then trace (R2), CloudWatch only:
 
 ```bash
-python3 day10/scripts/capstone_flow.py --run $L-d10-001
-#   booking      6 bookings -> ticket_issue_AI_<today>_<id>-d10-001.csv: <6 PNRs>
-#   batch        accepted: validated 6, flagged 0 (correlation <id>-d10-001-batch)
-#   wire 4 -> 5  s3://accelya-m4-.../validated/... -> s3://accelya-m5-.../validated/...
-#   container    task ...: exit 0 (Essential container in task exited) (correlation <id>-d10-001-job)
-#   warm-up      endpoint warmed (Day 8 invoke_model.py --warm)
-#   cancel       HTTP 200: 6  (correlation <id>-d10-001-<PNR>)        about 90 s in all
-sleep 120
-python3 day9/scripts/insights.py trace 30 --run $L-d10-001            # ~50 lines: m4 file.*, m5 job.*, m8 per PNR, in time order
-python3 day9/scripts/insights.py trace 30 --run $L-d10-001-<PNR>      # one PNR: its decision (and its score, if an APPROVE)
-cp day10/design/m10-trace.template.md day10/design/m10-trace-$L.md   # fill section 1 from the two traces
+python3 day9/scripts/insights.py trace 30 --run $L-d10-001          # m4, m5, m8 log groups
+python3 day9/scripts/insights.py trace 30 --run $L-d10-001-<PNR>    # one ticket's decision
+cp day10/design/m10-trace.template.md day10/design/m10-trace-$L.md  # fill section 1
 ```
 
-CloudWatch only: no S3 console, no queue console. If a hop is missing from the trace, `insights.py errors 30` names it.
+### Lab 2 - R3 + R4: account for every event, project the settlement (20 min)
 
-## Lab 2 - reconcile and settle across the whole flow
+Write your SQL in `day10/capstone/sql/` and run each with
+`python3 day10/scripts/athena10.py day10/capstone/sql/<file>.sql --run $L-d10-001`. Tables in `$DB10`
+(partition projection, no crawler):
 
-The m10 stack puts three Glue tables over what the estate already wrote. `archive` and `decisions` are what the
-decider received and decided (Modules 6-8). `curated_tickets` is the Module 5 Parquet: what the airline issued.
+| Table | Columns | Notes |
+|---|---|---|
+| `archive` | message_id, correlation_id, sent_timestamp, message_group_id, body · part. ingest_dt | every event the queue received (body = the event JSON) |
+| `decisions` | decision_id, event_id, correlation_id, pnr, ticket_number, currency, cancellation_timestamp, schema_version, decision, refund_rule_id, refund_amount, pins · part. ingest_dt | one record per stored decision |
+| `curated_tickets` | pnr, ticket_number, airline_name, fare_class, origin, destination, issue_date, fare_amount, currency, agency_iata, flags, business_date, source_key, source_line · part. settlement_date, airline_code | Module 5 Parquet |
+
+You need: (R3) every event ID of your run decided once, or explained (DLQ: `bash day9/scripts/queues.sh`; still in
+flight); match by ID, not by count; no refund above the fare. (R4) projected settlement per ticket and in total:
+fare issued minus approved refund; MANUAL_REVIEW refunds stay open. Fill section 2 of the note.
+
+### Lab 3 - R5: replay from the archive, prove nothing changed (20 min)
+
+Write `day10/capstone/replay.py`: read your run's events from `s3://$B/archive/` and send them again to the FIFO
+queue `$Q` (MessageGroupId = PNR, a NEW MessageDeduplicationId, a correlation_id you can filter on). Then prove the
+downstream state didn't change: the decider's log should show `refund.duplicate_skipped` for every replayed event
+(`insights.py`), and the idempotency table `$IDEM`, ticket table `$TICKETS` and `decisions/` should be the same before
+and after (your choice how: counts, hashes, a diff). Wait for ALL replayed events to have an outcome before you judge.
+`python3 day10/tests/run_tests.py` is the other claim (fresh-state determinism). Fill section 3, then push:
 
 ```bash
-python3 day10/scripts/athena10.py day10/sql/11_reconcile.sql --run $L-d10-001          # one row per event ID: all 6 OK
-python3 day10/scripts/athena10.py day10/sql/12_over_refund.sql --run $L-d10-001        # 0 rows on a healthy system
-python3 day10/scripts/athena10.py day10/sql/13_settlement_adjustment.sql --run $L-d10-001
-python3 day10/scripts/athena10.py day10/sql/14_settlement_totals.sql --run $L-d10-001       # gross, refunds, projected net, awaiting
-python3 day10/scripts/athena10.py day10/sql/15_open_reviews.sql --run $L-d10-001            # at least the high-value one
-bash day9/scripts/queues.sh                    # queue HEALTH (depth 0). It doesn't reconcile a run: query 11's IDs do
-# fill section 2 of your trace note. Decisions reach S3 ~60-90 s after the decider: a MISSING row at first = wait.
-```
-
-## Lab 3 - replay the archive, prove nothing changes
-
-A replay re-publishes archived events into the queue (reference architecture hop 10, recovery mode), in the order
-they were first received. The claim you test: replaying THESE events into THIS state changes nothing downstream
-(idempotency). It holds because step 5b finds the stored decision, so every replayed event must become
-`refund.duplicate_skipped`, and the claim is only proven once all of them have. Fresh-state determinism (same order,
-empty state, pinned versions → same decisions) is a separate claim: the local test.
-
-```bash
-python3 day10/scripts/snapshot.py --run $L-d10-001 --save before     # idempotency, tickets, decisions: sha256 each
-python3 day10/scripts/replay.py --run $L-d10-001 --dry-run           # 6 would replay, in the order first received
-python3 day10/scripts/replay.py --run $L-d10-001                     # 6 sent as rp<id>; it prints the next command
-sleep 120
-python3 day10/scripts/snapshot.py --run $L-d10-001 --compare before --replay rp<id> --expect 6
-#   replay rp<id>: refund.duplicate_skipped 6      (NOT YET: k of 6 -> wait a minute, run it again)
-#   idempotency SAME · tickets SAME · decisions SAME -> UNCHANGED
-python3 day10/scripts/athena10.py day10/sql/11_reconcile.sql --run $L-d10-001   # still 6 rows, all OK
-python3 day10/tests/run_tests.py               # the OTHER claim: fresh-state determinism over every §5 row, 3/3
-# fill section 3, then:
-git add day10/design && git commit -m "m10 part A: $L trace, reconcile, replay" && git push -u origin day10-$L
+git add day10/capstone day10/design && git commit -m "m10 part A: $L" && git push -u origin day10-$L
 ```
 
 ## Lab 4 - walkthrough, peer review, critique, backlog (Part B)
