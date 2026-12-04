@@ -1,0 +1,5 @@
+# Every WARNING and ERROR in the estate, newest first. Start here in an incident.
+fields @timestamp, @log, level, message, correlation_id, error_type, error_code
+| filter level = 'ERROR' or level = 'WARNING'
+| sort @timestamp desc
+| limit 40

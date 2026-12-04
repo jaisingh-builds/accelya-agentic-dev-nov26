@@ -1,0 +1,101 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Module 9 - observability on top of the Module 4-8 estate. One stack per learner: accelya-m9-<id>.
+  Owns no workload: it reads the m4, m5 and m8 stacks' metrics and logs by their names, and sends every
+  alert to the m8 ops-alerts topic (-> ops inbox), so one place shows everything that went wrong.
+
+Parameters:
+  LearnerId:
+    Type: String
+    AllowedPattern: '^[a-z0-9-]{2,20}$'
+
+Resources:
+  # ---------- given: who may publish to the ops topic ----------
+  # The m8 topic had the default policy (account principals only). EventBridge publishes as the service
+  # events.amazonaws.com, so it needs a statement of its own. A topic policy REPLACES the default one,
+  # so the account and CloudWatch statements are restated here.
+  OpsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AccountOwner
+            Effect: Allow
+            Principal: {AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'}
+            Action: ['sns:Publish', 'sns:Subscribe', 'sns:GetTopicAttributes', 'sns:SetTopicAttributes',
+                     'sns:ListSubscriptionsByTopic', 'sns:DeleteTopic', 'sns:AddPermission', 'sns:RemovePermission']
+            Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts'
+          - Sid: CloudWatchAlarms
+            Effect: Allow
+            Principal: {Service: cloudwatch.amazonaws.com}
+            Action: 'sns:Publish'
+            Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts'
+            Condition: {StringEquals: {'aws:SourceAccount': !Ref 'AWS::AccountId'}}
+          - Sid: EcsTaskFailedRule
+            Effect: Allow
+            Principal: {Service: events.amazonaws.com}
+            Action: 'sns:Publish'
+            Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts'
+            Condition: {ArnEquals: {'aws:SourceArn': !GetAtt TaskFailedRule.Arn}}
+
+  # ---------- given: the container job has no metric of its own, so its failure becomes an event ----------
+  # ECS emits "ECS Task State Change" for every task. STOPPED with a non-zero exit code = the job failed
+  # (enrich.py: 2 config, 3 no input, 4 imbalance, 1 other). The rule sends the event to the ops topic,
+  # and every match counts in AWS/Events TriggeredRules - a metric you can alarm on.
+  TaskFailedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub 'accelya-m9-${LearnerId}-task-failed'
+      Description: an m5 enrich task stopped with a non-zero exit code
+      EventPattern:
+        source: [aws.ecs]
+        detail-type: [ECS Task State Change]
+        detail:
+          clusterArn: [!Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:cluster/accelya-m5-${LearnerId}']
+          lastStatus: [STOPPED]
+          containers:
+            exitCode: [{anything-but: 0}]
+      Targets:
+        - Id: ops-alerts
+          Arn: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts'
+
+  # ---------- Lab 2: ONE dashboard for the whole estate, laid out along the data path ----------
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub 'accelya-m9-${LearnerId}'
+      DashboardBody: !Sub |
+        {
+          "start": "-PT3H",
+          "widgets": [
+            {"type": "text", "x": 0, "y": 0, "width": 24, "height": 2,
+             "properties": {"markdown": "## accelya ${LearnerId} - batch (m4) -> container (m5) -> events + decider + model (m8)\nRead left to right, top to bottom: the same order the data flows. Alarms: accelya-m8-${LearnerId}-* and accelya-m9-${LearnerId}-*"}},
+
+            {"type": "metric", "x": 0, "y": 2, "width": 8, "height": 6,
+             "properties": {"title": "Batch: processor invocations, errors, throttles, dropped events", "region": "${AWS::Region}",
+               "view": "timeSeries", "stat": "Sum", "period": 60,
+               "metrics": [
+                 ["AWS/Lambda", "Invocations", "FunctionName", "accelya-m4-${LearnerId}-processor"],
+                 [".", "Errors", ".", "."],
+                 [".", "Throttles", ".", "."],
+                 [".", "AsyncEventsDropped", ".", "."]]}}
+            ,{"type": "text", "x": 8, "y": 2, "width": 16, "height": 6,
+             "properties": {"markdown": "### TODO Lab 2 - your widgets go here\nSee day9/LABS.md Lab 2 for the five that are still missing."}}
+          ]
+        }
+
+  # ---------- Lab 2: YOUR alarms go here (day9/LABS.md Lab 2, step 3) ----------
+  # Four, each with: AlarmName accelya-m9-${LearnerId}-<suffix>, an AlarmDescription with a runbook line,
+  # an explicit TreatMissingData, and AlarmActions + OKActions = the ops topic ARN below.
+  #   inference-error-rate     the share of scorings that fell back to no_model (metric math over the EMF metric)
+  #   container-task-failed    AWS/Events TriggeredRules for the TaskFailedRule above
+  #   decider-errors           decider Errors + Throttles
+  #   batch-failures           processor Errors + Throttles + AsyncEventsDropped
+  # ops topic ARN: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts'
+
+Outputs:
+  DashboardName: {Value: !Ref Dashboard}
+  DashboardUrl: {Value: !Sub 'https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards:name=accelya-m9-${LearnerId}'}
+  TaskFailedRule: {Value: !Ref TaskFailedRule}
