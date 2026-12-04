@@ -20,4 +20,12 @@ metric_fields(recommendation, model_version, inference_ms, namespace, ts_ms) -> 
 
 
 def metric_fields(recommendation, model_version, inference_ms, namespace, ts_ms):
-    raise NotImplementedError("Lab 4: see the module docstring")
+    return {"recommendation": recommendation,
+            "model_version": model_version,
+            "inference_ms": round(inference_ms, 1),
+            "recommendation_count": 1,
+            "_aws": {"Timestamp": ts_ms,
+                     "CloudWatchMetrics": [{"Namespace": namespace,
+                                            "Dimensions": [["recommendation"], ["model_version", "recommendation"]],
+                                            "Metrics": [{"Name": "recommendation_count", "Unit": "Count"},
+                                                        {"Name": "inference_ms", "Unit": "Milliseconds"}]}]}}
