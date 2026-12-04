@@ -132,8 +132,9 @@ def _reject_invalid(raw_body, message_id, correlation_id, started):
     record = _record(src, correlation_id, "REJECT", "R-INVALID", "0.00", decision_id=key_id)
     record["event_id"] = key_id
     emitter.emit(record)
-    logger.info("refund.decided", extra={"decision": "REJECT", "refund_rule_id": "R-INVALID", "error_code": "schema",
-                                         "duration_ms": _ms(started)})
+    # event_id = the quarantine key (pattern-checked above), so the R-INVALID decision is findable by event_id
+    logger.info("refund.decided", extra={"event_id": key_id, "decision": "REJECT", "refund_rule_id": "R-INVALID",
+                                         "error_code": "schema", "duration_ms": _ms(started)})
 
 
 # ---------- 5b-5h for a valid event ----------
