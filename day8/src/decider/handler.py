@@ -113,7 +113,26 @@ def remaining_ms():
 def assess(event, booking, d, cid, keys):
     """5e, Module 8: score an APPROVE. Returns (the final Decision, the "risk" block for the decision record).
     Lab 4: write it from the module docstring (step 5e). scorer, emitter, emf, risk and REF are ready to use."""
-    raise NotImplementedError("Lab 4: step 5e, see the module docstring")
+    feats = risk.features(event, booking, d.refund_amount, REF)
+    ts_ms = int(time.time() * 1000)
+    try:
+        s = scorer.score(feats, remaining_ms())
+    except ModelUnavailable as e:
+        recommendation, score, model_version, inference_ms = "no_model", None, CFG.model_version, e.inference_ms
+        logger.warning("inference.failed", extra={**keys, "error_type": e.error_type, "error_code": e.code,
+                                                  **emf.metric_fields(recommendation, model_version, inference_ms,
+                                                                      CFG.metrics_namespace, ts_ms)})
+        error = {"error_code": e.code}
+    else:
+        recommendation, score, model_version, inference_ms = (risk.recommend(s.score, REF.policy["risk_bands"]),
+                                                              s.score, s.model_version, s.inference_ms)
+        logger.info("inference.scored", extra={**keys, **emf.metric_fields(recommendation, model_version, inference_ms,
+                                                                           CFG.metrics_namespace, ts_ms)})
+        error = {}
+    emitter.inference({"event_id": event["event_id"], "correlation_id": cid, "model_version": model_version,
+                       "features": feats, "score": score, "recommendation": recommendation,
+                       "inference_ms": inference_ms, "code_version": CFG.code_version, **error})
+    return risk.apply(d, recommendation), {"recommendation": recommendation, "score": score}
 
 
 def process(record, cid, keys, started):
