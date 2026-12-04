@@ -1,0 +1,175 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Accelya M1 - deploy a Java WAR on Elastic Beanstalk (Tomcat + Corretto 17),
+  single instance, no load balancer. WAR is read from your own S3 bucket.
+  Steps: README.md in this folder.
+
+Parameters:
+  LearnerId:
+    Type: String
+    Description: Your short learner id, lowercase (e.g. suhita)
+    AllowedPattern: '^[a-z0-9-]{2,20}$'
+  WarBucket:
+    Type: String
+    Description: S3 bucket holding the WAR (e.g. accelya-m1-suhita-data-<account-id>)
+  WarKey:
+    Type: String
+    Description: Object key of the WAR in that bucket (e.g. artifacts/app-1.0.war)
+    AllowedPattern: '^[A-Za-z0-9._/-]+\.war$'
+  AppVersionLabel:
+    Type: String
+    Default: v1
+    Description: Change this (v2, v3...) every time you deploy a new WAR
+    AllowedPattern: '^[A-Za-z0-9._-]{1,50}$'
+  SolutionStackName:
+    Type: String
+    Description: >
+      Exact Beanstalk Tomcat platform name. List them with:
+      aws elasticbeanstalk list-available-solution-stacks --query "SolutionStacks[?contains(@,'Tomcat')]"
+  InstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.micro, t3.small, t3.medium]
+    Description: t3.small (2 GB) is the practical minimum for Tomcat + a real WAR
+
+Resources:
+  # ---------- IAM: what the EC2 instance running Tomcat may do ----------
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'accelya-m1-${LearnerId}-war-ec2-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: war-instance
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadOurWar
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub 'arn:aws:s3:::${WarBucket}/${WarKey}'
+              - Sid: BeanstalkStorageBucket       # Beanstalk keeps bundles and log tails here
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub 'arn:aws:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/*'
+              - Sid: BeanstalkStorageBucketList
+                Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !Sub 'arn:aws:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}'
+              - Sid: StreamTomcatLogs
+                Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/elasticbeanstalk/accelya-m1-${LearnerId}-war/*'
+              - Sid: EnhancedHealthReporting
+                Effect: Allow
+                Action: elasticbeanstalk:PutInstanceStatistics
+                Resource:
+                  - !Sub 'arn:aws:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:application/accelya-m1-${LearnerId}-war'
+                  - !Sub 'arn:aws:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:environment/accelya-m1-${LearnerId}-war/*'
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: !Sub 'accelya-m1-${LearnerId}-war-ec2-profile'
+      Roles: [!Ref InstanceRole]
+
+  # ---------- IAM: what the Beanstalk service may do on your behalf ----------
+  # REVIEW NOTE: AWS-managed AWSElasticBeanstalkEnhancedHealth uses Resource "*".
+  # Beanstalk needs it for health checks; flagged for the HITL review.
+  ServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'accelya-m1-${LearnerId}-war-eb-service-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: elasticbeanstalk.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: { 'sts:ExternalId': elasticbeanstalk }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSElasticBeanstalkEnhancedHealth
+
+  # ---------- Beanstalk: application, version (your WAR), environment ----------
+  Application:
+    Type: AWS::ElasticBeanstalk::Application
+    Properties:
+      ApplicationName: !Sub 'accelya-m1-${LearnerId}-war'
+      Description: Accelya M1 WAR deployment
+
+  AppVersion:
+    Type: AWS::ElasticBeanstalk::ApplicationVersion
+    Properties:
+      ApplicationName: !Ref Application
+      Description: !Sub '${AppVersionLabel} from s3://${WarBucket}/${WarKey}'
+      SourceBundle:
+        S3Bucket: !Ref WarBucket
+        S3Key: !Ref WarKey
+
+  Environment:
+    Type: AWS::ElasticBeanstalk::Environment
+    Properties:
+      EnvironmentName: !Sub 'accelya-m1-${LearnerId}-war'
+      ApplicationName: !Ref Application
+      VersionLabel: !Ref AppVersion
+      SolutionStackName: !Ref SolutionStackName
+      OptionSettings:
+        # one instance, no load balancer: cheapest, fits the sandbox
+        - Namespace: aws:elasticbeanstalk:environment
+          OptionName: EnvironmentType
+          Value: SingleInstance
+        - Namespace: aws:elasticbeanstalk:environment
+          OptionName: ServiceRole
+          Value: !Ref ServiceRole
+        - Namespace: aws:autoscaling:launchconfiguration
+          OptionName: IamInstanceProfile
+          Value: !Ref InstanceProfile
+        - Namespace: aws:autoscaling:launchconfiguration
+          OptionName: DisableIMDSv1             # IMDSv2 only
+          Value: 'true'
+        - Namespace: aws:ec2:instances
+          OptionName: InstanceTypes
+          Value: !Ref InstanceType
+        - Namespace: aws:elasticbeanstalk:healthreporting:system
+          OptionName: SystemType
+          Value: enhanced
+        - Namespace: aws:elasticbeanstalk:application
+          OptionName: Application Healthcheck URL
+          Value: /
+        # Tomcat logs -> CloudWatch, kept 7 days, removed with the environment
+        - Namespace: aws:elasticbeanstalk:cloudwatch:logs
+          OptionName: StreamLogs
+          Value: 'true'
+        - Namespace: aws:elasticbeanstalk:cloudwatch:logs
+          OptionName: RetentionInDays
+          Value: '7'
+        - Namespace: aws:elasticbeanstalk:cloudwatch:logs
+          OptionName: DeleteOnTerminate
+          Value: 'true'
+        # config for the app comes from environment variables, never baked into the WAR
+        - Namespace: aws:elasticbeanstalk:application:environment
+          OptionName: LEARNER_ID
+          Value: !Ref LearnerId
+        - Namespace: aws:elasticbeanstalk:application:environment
+          OptionName: JAVA_TOOL_OPTIONS
+          Value: '-Xms256m -Xmx1024m'
+      Tags:
+        - Key: course
+          Value: accelya-agentic-dev
+        - Key: learner
+          Value: !Ref LearnerId
+
+Outputs:
+  AppUrl:
+    Description: Open this in a browser (add your WAR's context path if not ROOT)
+    Value: !Sub 'http://${Environment.EndpointURL}'
+  EnvironmentName:
+    Value: !Ref Environment
+  ApplicationVersion:
+    Value: !Ref AppVersion

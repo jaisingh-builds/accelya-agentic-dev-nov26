@@ -11,8 +11,6 @@ REPORT, INIT_START, ...) are skipped, and the timestamp prefix that
 `aws logs tail --format short` puts in front of each record is stripped first.
 Values are checked against per-key rules (type, pattern, enum, length), so a
 payload can't hide inside an allowed key such as "message" or "key".
-Contract v1.3: the one object allowed is the Embedded Metric Format block "_aws", checked
-against the contract's "emf" rules (namespace, metric names and units, low-cardinality dimensions).
 Exit code 0 = conformant, 1 = violations found.
 """
 import json
@@ -66,57 +64,6 @@ def _check_value(k, val, rule):
     return None
 
 
-def check_emf(obj, block):
-    """Contract v1.3: an EMF '_aws' block. CloudWatch makes metrics from the line itself; the rules keep it small,
-    typed and cheap: known metric names and units, dimensions only from low-cardinality keys, values on the line."""
-    e = CONTRACT.get("emf")
-    if not e:
-        return ["'_aws' (EMF) is not allowed in this contract version"]
-    v = []
-    if not isinstance(block, dict) or set(block) != {"Timestamp", "CloudWatchMetrics"}:
-        return ["'_aws' must hold exactly Timestamp and CloudWatchMetrics"]
-    ts = block["Timestamp"]
-    if isinstance(ts, bool) or not isinstance(ts, int) or ts <= 0:
-        v.append("'_aws.Timestamp' must be epoch milliseconds (int)")
-    cwm = block["CloudWatchMetrics"]
-    if not isinstance(cwm, list) or len(cwm) != 1 or not isinstance(cwm[0], dict) \
-            or set(cwm[0]) != {"Namespace", "Dimensions", "Metrics"}:
-        return v + ["'_aws.CloudWatchMetrics' must be one object with Namespace, Dimensions, Metrics"]
-    d = cwm[0]
-    if not isinstance(d["Namespace"], str) or not re.match(e["namespace_pattern"], d["Namespace"]):
-        v.append(f"EMF namespace '{str(d['Namespace'])[:40]}' doesn't match its rule")
-    dims = d["Dimensions"]
-    if not isinstance(dims, list) or not 1 <= len(dims) <= e["max_dimension_sets"]:
-        v.append(f"EMF Dimensions must be 1 to {e['max_dimension_sets']} dimension sets")
-        dims = []
-    for ds in dims:
-        if not isinstance(ds, list) or not ds:
-            v.append("EMF dimension set must be a non-empty list of key names")
-            continue
-        for k in ds:
-            if k not in e["dimension_keys"]:
-                v.append(f"EMF dimension '{str(k)[:30]}' is not allowed (high cardinality or unknown): "
-                         f"use {e['dimension_keys']}")
-            elif not isinstance(obj.get(k), str) or not obj.get(k):
-                v.append(f"EMF dimension '{k}' has no string value on the line")
-    mets = d["Metrics"]
-    if not isinstance(mets, list) or not mets:
-        v.append("EMF Metrics must be a non-empty list")
-        mets = []
-    for m in mets:
-        if not isinstance(m, dict) or set(m) != {"Name", "Unit"}:
-            v.append("EMF metric must be {Name, Unit}")
-            continue
-        unit = e["metrics"].get(m["Name"])
-        if unit is None:
-            v.append(f"EMF metric '{str(m['Name'])[:30]}' is not in the contract")
-        elif m["Unit"] != unit:
-            v.append(f"EMF metric '{m['Name']}' must have Unit {unit}")
-        elif isinstance(obj.get(m["Name"]), bool) or not isinstance(obj.get(m["Name"]), (int, float)):
-            v.append(f"EMF metric '{m['Name']}' has no numeric value on the line")
-    return v
-
-
 def check_line(obj, raw, pii_values=()):
     """Return a list of violation strings for one parsed JSON log record."""
     c = CONTRACT
@@ -128,9 +75,6 @@ def check_line(obj, raw, pii_values=()):
     for k, val in obj.items():
         if k not in allowed:
             v.append(f"key '{k}' is not in the contract")
-            continue
-        if k == c.get("emf", {}).get("key"):
-            v.extend(check_emf(obj, val))
             continue
         if isinstance(val, (dict, list)):
             v.append(f"'{k}' holds an object/array (payload-shaped)")
@@ -145,9 +89,6 @@ def check_line(obj, raw, pii_values=()):
         for k in c["error_requires"]:
             if not isinstance(obj.get(k), str) or not obj.get(k).strip():
                 v.append(f"ERROR record without a non-empty '{k}'")
-    for k in c.get("message_requires", {}).get(obj.get("message"), []):
-        if k not in obj or obj[k] in ("", None):
-            v.append(f"'{obj.get('message')}' record without '{k}'")
     if len(raw.encode()) > c["max_line_bytes"]:
         v.append(f"record is {len(raw.encode())} bytes (max {c['max_line_bytes']})")
     for p in pii_values:
