@@ -1,0 +1,5 @@
+# What is each component saying, and how often? A new message, or a jump in one, is the lead.
+filter ispresent(level)
+| stats count(*) as n by @log, level, message
+| sort n desc
+| limit 40
