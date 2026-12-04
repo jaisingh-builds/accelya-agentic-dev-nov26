@@ -1,0 +1,3 @@
+# Lambda platform view: invocations, max and p95 duration, max memory per function. A throttled call is NOT here.
+filter @type = 'REPORT'
+| stats count(*) as invocations, max(@duration) as max_ms, pct(@duration, 95) as p95_ms, max(@maxMemoryUsed / 1000 / 1000) as max_mem_mb by @log
