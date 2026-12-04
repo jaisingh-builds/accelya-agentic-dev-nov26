@@ -1,0 +1,5 @@
+# One run end to end, in time order: every line whose correlation_id contains {run}.
+fields @timestamp, @log, level, message, correlation_id, error_type, error_code
+| filter correlation_id like '{run}'
+| sort @timestamp asc
+| limit 100
