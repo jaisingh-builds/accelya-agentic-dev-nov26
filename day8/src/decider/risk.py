@@ -31,20 +31,58 @@ apply(d, recommendation) -> Decision   (d is decide()'s APPROVE)
   anything else       -> ValueError
   The model can hold a refund for a human. It can never refuse one: only a reviewer rejects (H1).
 """
-from decide import Decision  # noqa: F401  (apply() returns one)
+import math
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from decide import Decision
+
+RECOMMENDATIONS = {
+    "manual_review": "R-RISK",
+    "reject_suggested": "R-RISKHIGH",
+    "no_model": "R-NOMODEL",
+}
 
 
 def should_score(d):
-    raise NotImplementedError("Lab 3: see the module docstring")
+    return d.decision == "APPROVE"
+
+
+def _utc(ts):
+    return datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
 def features(event, booking, refund_amount, ref):
-    raise NotImplementedError("Lab 3: see the module docstring")
+    threshold = Decimal(ref.policy["high_value_threshold"][event["currency"]])
+    ratio = Decimal(refund_amount) / threshold
+    journey = datetime.fromisoformat(booking["journey_date"]).replace(tzinfo=timezone.utc)
+    hours = max((journey - _utc(event["cancellation_timestamp"])).total_seconds() / 3600, 0.0)
+    families = ref.rules["fare_families"]
+    fare_class = event.get("fare_class")
+    return {
+        "amount_ratio": round(float(ratio), 4),
+        "log_hours": round(math.log1p(hours), 4),
+        "family_business": int(fare_class in families.get("BUSINESS", [])),
+        "family_saver": int(fare_class in families.get("SAVER", [])),
+    }
 
 
 def recommend(score, bands):
-    raise NotImplementedError("Lab 3: see the module docstring")
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        return "no_model"
+    if not math.isfinite(score) or score < 0 or score > 1:
+        return "no_model"
+    value = Decimal(str(score))
+    if value < Decimal(bands["manual_review"]):
+        return "auto_approve"
+    if value < Decimal(bands["reject_suggested"]):
+        return "manual_review"
+    return "reject_suggested"
 
 
 def apply(d, recommendation):
-    raise NotImplementedError("Lab 3: see the module docstring")
+    if recommendation == "auto_approve":
+        return d
+    if recommendation not in RECOMMENDATIONS:
+        raise ValueError(f"unknown recommendation: {recommendation!r}")
+    return Decision("MANUAL_REVIEW", RECOMMENDATIONS[recommendation], d.refund_amount, "REVIEW")
