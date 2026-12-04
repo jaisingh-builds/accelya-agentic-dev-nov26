@@ -113,7 +113,29 @@ def remaining_ms():
 def assess(event, booking, d, cid, keys):
     """5e, Module 8: score an APPROVE. Returns (the final Decision, the "risk" block for the decision record).
     Lab 4: write it from the module docstring (step 5e). scorer, emitter, emf, risk and REF are ready to use."""
-    raise NotImplementedError("Lab 4: step 5e, see the module docstring")
+    feats = risk.features(event, booking, d.refund_amount, REF)
+    ts_ms = int(time.time() * 1000)
+    try:
+        answer = scorer.score(feats, remaining_ms())
+    except ModelUnavailable as e:
+        # a missing model is a HOLD, never a retry and never an approval: R-NOMODEL, with its own failure line
+        recommendation, score, model_version, took, error_code = "no_model", None, CFG.model_version, e.inference_ms, e.code
+        logger.warning("inference.failed", extra={
+            **keys, **emf.metric_fields(recommendation, model_version, took, CFG.metrics_namespace, ts_ms),
+            "error_type": e.error_type, "error_code": e.code})
+    else:
+        recommendation = risk.recommend(answer.score, REF.policy["risk_bands"])
+        score, model_version, took, error_code = answer.score, answer.model_version, answer.inference_ms, None
+        logger.info("inference.scored", extra={
+            **keys, **emf.metric_fields(recommendation, model_version, took, CFG.metrics_namespace, ts_ms)})
+    # features and score go to S3 (inference/) for audit and retraining: never to the logs
+    record = {"event_id": event["event_id"], "correlation_id": cid, "model_version": model_version, "features": feats,
+              "score": score, "recommendation": recommendation, "inference_ms": round(took, 1),
+              "code_version": CFG.code_version}
+    if error_code:
+        record["error_code"] = error_code
+    emitter.inference(record)
+    return risk.apply(d, recommendation), {"recommendation": recommendation, "score": score}
 
 
 def process(record, cid, keys, started):
