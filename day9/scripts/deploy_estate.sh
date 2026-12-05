@@ -10,13 +10,16 @@
 set -uo pipefail
 L=${1:?usage: deploy_estate.sh <learner-id>}
 cd "$(dirname "$0")/../.."
+P0="${AWS_PROFILE:-}"
 set +u; . day1/scripts/env.sh "$L" >/dev/null || exit 1; set -u
+# env.sh forces the profile 'accelya'; keep the one the caller chose (e.g. AWS_PROFILE=accelya-d7) and re-read the account
+if [ -n "$P0" ]; then export AWS_PROFILE="$P0"; ACCT=$(aws sts get-caller-identity --query Account --output text) || exit 1; fi
 mkdir -p day9/runs
 cp day9/given/day4/service.py day9/given/day4/handler.py day4/src/processor/
 cp day9/given/day4/validation_rules.json day4/src/processor/rules/
 cp day9/given/day4/template.yaml day4/template.yaml
 cp day9/given/day5/Dockerfile day5/job/Dockerfile
-cp day9/given/day8/risk.py day9/given/day8/emf.py day9/given/day8/handler.py day8/src/decider/
+# (day8 decider is NOT overwritten here: this learner's own risk.py, emf.py and handler.py are kept)
 CV=$(git rev-parse --short HEAD)
 GDB="accelya_m5_$(echo "$L" | tr '-' '_')"
 deployed() { aws cloudformation describe-stacks --stack-name "$1" --query 'Stacks[0].StackStatus' --output text 2>/dev/null; }
@@ -31,9 +34,8 @@ P4=$!
 ) > day9/runs/estate-container.log 2>&1 &
 P5=$!
 ( cd day8 && python3 scripts/render_template.py && sam build -t template.rendered.yaml >/dev/null \
-  && sam deploy --stack-name "accelya-m8-$L" $F --parameter-overrides LearnerId="$L" CodeVersion="$CV" ModelVersion=none ModelTimeoutMs=2000 AcceptedSchemaVersions=1.0,1.1 --no-fail-on-empty-changeset \
-  && cd .. && B="accelya-m8-$L-refund-data-$ACCT" python3 day8/scripts/publish_model.py \
-  && cd day8 && sam deploy --stack-name "accelya-m8-$L" $F --parameter-overrides LearnerId="$L" CodeVersion="$CV" ModelVersion=refund-risk-v1 ModelTimeoutMs=2000 AcceptedSchemaVersions=1.0,1.1 --no-fail-on-empty-changeset
+  && sam deploy --stack-name "accelya-m8-$L" $F --parameter-overrides LearnerId="$L" CodeVersion="$CV" ModelVersion=none ModelTimeoutMs=2000 AcceptedSchemaVersions=1.0,1.1 --no-fail-on-empty-changeset
+  # no model endpoint: this sandbox user cannot sagemaker:CreateModel, so ModelVersion stays none (decider falls back to R-NOMODEL)
 ) > day9/runs/estate-events.log 2>&1 &
 P8=$!
 echo "deploying batch, container and events+model in parallel (about 10 minutes): logs in day9/runs/estate-*.log"
