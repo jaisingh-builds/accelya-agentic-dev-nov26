@@ -1,128 +1,432 @@
-DAY 10 CAPSTONE - HOW I DEFEND IT (suhita, run suhita-d10-001)
-================================================================
+# DAY 10 CAPSTONE – HOW I DEFEND MY WORK
+**Owner:** Suhita  
+**Run ID:** `suhita-d10-001`
 
-Use this as a speaking script for the 5-minute walkthrough and for the reviewers' questions.
-Evidence lives in: day10/design/m10-trace-suhita.md, day10/reviews/m10-walkthrough-suhita.md,
-day10/capstone/ (flow, replay, sql/11-15). Say numbers from the evidence, not from memory.
+**Purpose:** This document is my speaking guide for the 5-minute capstone presentation and the questions reviewers may ask.
 
+**Evidence is available in:**
+- `day10/design/m10-trace-suhita.md`
+- `day10/reviews/m10-walkthrough-suhita.md`
+- `day10/capstone/` (flow, replay, and SQL queries 11–15)
 
-1. THE ONE-MINUTE STORY (minute 0-1)
-------------------------------------
-"Six airline-AI tickets go from a seeded booking, through batch validation (Module 4), through the Fargate enrichment
-job (Module 5), into curated Parquet. Then six cancellations are posted to the API, go through the FIFO queue and the
-decider (Modules 6-8), and every decision is reconciled by event ID and projected to a settlement in Athena. Finally I
-replay the whole run from the archive and show that nothing downstream changes."
+**Important:** Always use the numbers from the actual evidence. Do not depend on memory.
 
-Scope, said out loud (do this before anyone asks):
-  - SEEDED:    the booking. It comes from bookings.json. There are no booking events on a queue.
-  - PROJECTED: the settlement. It is fare issued minus approved refund, before any remittance is matched.
-  - MISSING IN MY SANDBOX: the model endpoint. My user cannot create SageMaker models (AccessDenied on
-    sagemaker:CreateModel). So the decider cannot score. Every refund that would have been scored becomes R-NOMODEL and
-    is held for a person. I did not hide this: it is in the first lines of my trace note.
+---
 
+## 1. THE ONE-MINUTE STORY (Minute 0–1)
 
-2. THE EVIDENCE, IN ORDER (minute 1-4)
---------------------------------------
-Trace of one ticket (PNR BBCJCE, the high-value one), CloudWatch only:
-  11:48:08  file.received     m4 processor   suhita-d10-001-batch
-  11:48:08  zone.written      m4 processor   suhita-d10-001-batch
-  11:48:41  job.finished      m5 enrich      suhita-d10-001-job
-  11:49:10  refund.decided    m8 decider     suhita-d10-001-BBCJCE      (rule R-HIGHVALUE)
+### What I will explain
 
-Every event ID accounted for (query 11): 6 sent, 6 decided, 6 OK, one decision each. Matched BY ID, not by count.
-No refund above its fare (query 12): 0 rows.
-Projected settlement (queries 13 and 14), INR, 6 tickets:
-  gross 118444.74   approved refunds 0.00   projected net 118444.74   awaiting review 114570.68   open reviews 6
-  Net equals gross ONLY because nothing was approved: there is no model. I do not present it as a good result.
-Replay (replay.py): 6 events sent again, refund.duplicate_skipped 6 of 6, idempotency table / ticket table / decision
-  records identical before and after (6 / 6 / 6, same hashes). Determinism test: 3/3.
+"My project processes six airline AI tickets.
 
+First, I start with booking data from a prepared JSON file. The data goes through batch validation in Module 4.
 
-3. QUESTIONS I SHOULD EXPECT, AND MY ANSWERS
---------------------------------------------
-Q: Which step makes the replay safe?
-A: Decider step 5b. It keys on event_id plus a hash of the payload. The replay sends the identical body, so every event
-   is "already done": refund.duplicate_skipped, nothing emitted, nothing written. A DIFFERENT body for a known event_id
-   is R-CONFLICT, not a silent overwrite.
+Next, a Fargate job processes and enriches the validated data in Module 5. The final output is stored in Parquet format.
 
-Q: How do you know the replay changed nothing, and not just that it said so?
-A: Three independent views. (1) The decider log: all 6 outcomes of THIS replay are duplicate_skipped and I waited for
-   every one before judging. (2) A fingerprint of the idempotency table, the ticket table and the decision records,
-   taken before and after: identical counts and hashes. (3) Query 11 after the replay: still 6 OK, no OVERLAP.
+After that, I submit six cancellation requests through the API. These requests go through the FIFO queue and the decision process in Modules 6 to 8.
 
-Q: What happens to a refund in MANUAL_REVIEW?
-A: It moves no money. The decision record carries the held amount and the rule (R-HIGHVALUE over the 50000.00 INR
-   threshold, or R-NOMODEL). My projection keeps it in "awaiting_review" and does not subtract it. Query 15 lists the
-   open ones. A person decides. The model can hold a refund but can never refuse one.
+Each request is tracked using its event ID. I then check that every request has a corresponding decision and prepare a settlement projection using Athena.
 
-Q: Where is the money DECIMAL?
-A: decide() uses Decimal with ROUND_HALF_UP. The decision record carries amounts as strings. My SQL casts to
-   DECIMAL(12,2). No float anywhere in capstone_flow.py or the queries; fares stay strings in the events.
-   Proof of rounding: 5620.25 x 0.75 = 4215.1875 -> 4215.19 in the decision record.
+Finally, I replay the same requests from the archive to check whether the system processes them again or correctly identifies them as duplicates.
 
-Q: Who can send to the queue?
-A: Callers holding the API key, through API Gateway (rate limit 20/s, burst 40); the queue is FIFO with the PNR as the
-   message group. My replay.py sends to the queue directly with my own sandbox credentials. That is an operator path
-   and in production it needs its own role and an audit line per replay. It is on my backlog (item 5).
+The replay test confirms that the existing records and decisions remain unchanged."
 
-Q: What is the 3 a.m. alarm?
-A: dlq-not-empty. A message in the dead-letter queue has failed five times, so one is already a person's problem.
-   Queue depth and oldest-message age are the early warning for the same fault.
+### Important points I will explain clearly
 
-Q: Why is five of six refunds held for review? Is that a bug?
-A: No. It is the designed fallback working: no model answer means hold for a person, never pay blind. But it is not a
-   healthy mix. It is my top "before production" item: a model path that works, and a review-queue capacity plan.
+**1. Booking data is seeded**
 
-Q: Your first replay run printed NOT PROVEN. What happened?
-A: The numbers were right and my own verdict code was wrong: it counted batch.archived (the step 5a archive write) as an
-   unexpected outcome, and could stop waiting before the duplicates arrived. I fixed the judge, not the system, and
-   reran from the same state. That is why the log shows 12 duplicate_skipped (two replays of 6). Lesson: the code that
-   judges a proof needs tests too (backlog item 8).
+The booking data comes from `bookings.json`. It is prepared test data. I am not receiving actual booking events through a queue.
 
-Q: What would NOT survive a replay?
-A: A replay after the idempotency record has expired. The idempotency table has a 90-day TTL, which the template calls
-   the replay horizon. Past it, the same event would be decided again from scratch. Also weaker: log retention is 7 days
-   in the labs, so the log proof of a replay is gone long before the state is.
+**2. Settlement is only a projection**
 
-Q: Where is your trace thinnest?
-A: On the batch side. An S3 upload carries one correlation id, so hops 1-3 are file- and job-level (<run>-batch,
-   <run>-job); only the decider is per PNR. The enrich job even rebuilds from everything under validated/, so its id is a
-   job id. I would log the PNR per row only for quarantined and flagged rows, not for every accepted row.
+The settlement is calculated as:
 
-Q: What did the AI get wrong?
-A: The assistant-written replay verdict (above). I read the numbers, not the verdict, and found the bug was in the
-   judge. Also the first deploy script run failed because three parallel deploys raced to create the SAM bucket in a
-   new account: I redeployed and noted the fix in my backlog (item 7).
+Fare issued – Approved refund = Projected net amount.
 
+It is not a final settlement because actual remittance has not been matched yet.
 
-4. WHAT I WOULD CHANGE BEFORE PRODUCTION (minute 4-5)
------------------------------------------------------
-  1. A working model path (or a stand-in), then rerun the capstone and compare the mix of decisions.
-  2. A review-queue capacity plan for a model-outage day, with an alert on the age of open reviews.
-  3. A role, an audit trail and a 90-day refusal for replay.py.
-  4. Real feeds instead of the seeded booking and the projected settlement (scope items 1 and 2 in my backlog).
-  5. Multi-account, CI/CD instead of a laptop with long-term keys, and SLOs on the money path.
+**3. Model endpoint is not available in my sandbox**
 
+My sandbox account does not allow me to create SageMaker models. I received an AccessDenied error for `sagemaker:CreateModel`.
 
-5. WHAT I WILL OWN UP TO (say it before they find it)
------------------------------------------------------
-  - My self-score is 14 of 24. The gaps are real: the Day 9 IAM fix (Part C) and the cost check (Part D) are not done,
-    the m9 alarms are not deployed in today's account, and no stale (out-of-order) event was exercised in this run.
-  - The decide and risk test suites (24/24, 23/23) are from Days 7-8; only determinism 3/3 was rerun today.
-  - The poison-to-DLQ drill was done in an earlier sandbox account, not reproduced today.
-  - Nothing here is a settlement. It is a projection: no remittance was matched.
+Because of this, the decider cannot get a model response.
 
+Refunds that would normally be scored by the model are marked as `R-NOMODEL` and sent for manual review.
 
-6. THE COMMANDS, IF THEY ASK TO SEE IT LIVE
--------------------------------------------
-  Same terminal all day, profile accelya-d7 (export AWS_PROFILE=accelya-d7 in Git Bash).
+I have clearly mentioned this limitation in my trace document. I have not hidden it.
 
-  python3 day9/scripts/insights.py trace 30 --run suhita-d10-001-BBCJCE
-  python3 day10/scripts/athena10.py day10/capstone/sql/11_reconcile.sql --run suhita-d10-001
-  python3 day10/scripts/athena10.py day10/capstone/sql/13_projected_settlement.sql --run suhita-d10-001
-  python3 day10/scripts/athena10.py day10/capstone/sql/15_open_reviews.sql --run suhita-d10-001
-  python3 day10/capstone/replay.py --run suhita-d10-001 --dry-run
-  python3 day10/tests/run_tests.py
-  python3 day9/scripts/alarms.py
+---
 
-  Do NOT run cleanup_day10.sh before the walkthrough and the peer review: it deletes the stacks and the evidence.
+## 2. THE EVIDENCE (Minute 1–4)
+
+### A. Tracking one ticket
+
+I will show the high-value ticket with PNR `BBCJCE` in CloudWatch.
+
+The following events show how the ticket moved through the system:
+
+| Time | Event | Module |
+|---|---|---|
+| 11:48:08 | file.received | M4 Processor |
+| 11:48:08 | zone.written | M4 Processor |
+| 11:48:41 | job.finished | M5 Enrichment |
+| 11:49:10 | refund.decided | M8 Decider |
+
+The run IDs connect these events to the same processing run.
+
+The final decision for this ticket was `R-HIGHVALUE`.
+
+### B. Checking all six requests
+
+Query 11 confirms:
+
+- 6 requests were sent.
+- 6 decisions were recorded.
+- All 6 have an OK status.
+- Each request has exactly one matching decision.
+
+The important point is that I matched the records using event IDs, not just by comparing the total counts.
+
+### C. Checking refund amounts
+
+Query 12 confirms that no refund amount is greater than its original fare.
+
+Result: **0 incorrect records.**
+
+### D. Settlement projection
+
+Queries 13 and 14 show the following results for six tickets:
+
+| Description | Amount |
+|---|---:|
+| Total fare (Gross) | INR 118,444.74 |
+| Approved refunds | INR 0.00 |
+| Projected net amount | INR 118,444.74 |
+| Amount awaiting review | INR 114,570.68 |
+| Open reviews | 6 |
+
+**Important explanation:**
+
+"The projected net amount is equal to the gross fare because no refunds were approved.
+
+This is not because the system successfully approved all refunds. It is because the model was unavailable, so the refunds were kept for manual review.
+
+I would not consider this a successful business outcome. It shows that the fallback mechanism is working, but the model path still needs to be completed."
+
+### E. Replay test
+
+I replayed the same six events using `replay.py`.
+
+The results confirm:
+
+- 6 events were sent again.
+- All 6 were identified as duplicates.
+- `refund.duplicate_skipped` was recorded 6 times.
+- The idempotency table, ticket table and decision records remained unchanged.
+- Their counts and hashes were identical before and after replay.
+
+The determinism test also passed: **3 out of 3 tests**.
+
+This proves that replaying the same requests does not create duplicate decisions or change existing records.
+
+---
+
+## 3. QUESTIONS REVIEWERS MAY ASK
+
+### Q1. How does your system prevent duplicate processing during replay?
+
+**Answer:**
+
+"The decider has a duplicate-checking step called Step 5b.
+
+It checks the event ID along with a hash of the request payload.
+
+If the same event ID and same request body are received again, the system identifies it as already processed and skips it.
+
+If the event ID is the same but the request body is different, the system returns `R-CONFLICT`.
+
+This prevents an existing record from being silently overwritten."
+
+### Q2. How do you prove that replay did not change anything?
+
+**Answer:**
+
+"I checked this in three different ways.
+
+1. First, I checked CloudWatch logs and confirmed that all six replayed events were marked as duplicates.
+2. Second, I compared the record counts and hashes of the idempotency table, ticket table and decision records before and after replay. They were identical.
+3. Third, I ran Query 11 again and confirmed that there were still six OK records and no overlapping decisions.
+
+So, I did not depend only on the replay message. I also checked the actual stored data."
+
+### Q3. What happens when a refund goes into MANUAL_REVIEW?
+
+**Answer:**
+
+"When a refund goes into manual review, no money is transferred or approved automatically.
+
+The decision record stores the refund amount and the reason for review.
+
+For example:
+- `R-HIGHVALUE`: The refund is above the INR 50,000 threshold.
+- `R-NOMODEL`: The model is unavailable.
+
+The settlement projection keeps this amount under awaiting review. It does not subtract it from the fare.
+
+A person must review and approve the refund.
+
+The model can hold a refund for review, but it cannot reject a refund."
+
+### Q4. How do you handle money calculations accurately?
+
+**Answer:**
+
+"I use Java/Python-style decimal-safe calculations through Python's `Decimal` class with `ROUND_HALF_UP`.
+
+I do not use floating-point calculations for money.
+
+The decision records store amounts as strings, and the Athena SQL queries use `DECIMAL(12,2)`.
+
+For example:
+
+5620.25 × 0.75 = 4215.1875.
+
+After rounding, the refund amount becomes INR 4215.19.
+
+This helps avoid common floating-point precision problems."
+
+### Q5. Who is allowed to send messages to the queue?
+
+**Answer:**
+
+"Normal API callers must have the API key. Requests come through API Gateway, which has a rate limit of 20 requests per second and a burst limit of 40.
+
+The queue is FIFO, and messages are grouped using the PNR.
+
+For my replay test, I used `replay.py` with my sandbox AWS credentials to send messages directly to the queue.
+
+This is currently an operator-level approach. Before production, it needs a separate IAM role and an audit record for every replay operation."
+
+### Q6. What does the 3 AM alarm mean?
+
+**Answer:**
+
+"The alarm is called `dlq-not-empty`.
+
+If a message fails five processing attempts and moves to the Dead Letter Queue, the alarm indicates that someone needs to investigate it.
+
+I would also monitor queue depth and the age of the oldest message. These values help identify processing problems early."
+
+### Q7. Why are most refunds going for manual review? Is this a bug?
+
+**Answer:**
+
+"No, it is not a bug.
+
+The model endpoint is unavailable in my sandbox. Instead of approving refunds without a model response, the system safely sends them for manual review.
+
+This is the expected fallback behaviour.
+
+However, it is not a healthy production situation. Before production, I need to complete the model integration and prepare enough manual-review capacity to handle a model outage."
+
+### Q8. Your first replay test showed NOT PROVEN. What happened?
+
+**Answer:**
+
+"The actual replay numbers were correct, but my verification code had a problem.
+
+It was treating the `batch.archived` event as an unexpected result. This event is actually part of the normal archive process in Step 5a.
+
+Also, the verification code could stop waiting before all duplicate events arrived.
+
+I corrected the verification logic and ran the test again from the same state.
+
+The replay then passed. The logs show 12 duplicate-skipped events across two replays of six events each.
+
+The main lesson was that the code used to verify a test also needs proper testing."
+
+### Q9. What could go wrong if you replay an event after a long time?
+
+**Answer:**
+
+"The idempotency records have a 90-day TTL.
+
+This means the system keeps the duplicate-checking information for 90 days.
+
+If someone replays an event after that record has expired, the system may process it again as a new event.
+
+So, the 90-day period is the replay safety window.
+
+Also, the lab CloudWatch logs are retained for only seven days. Therefore, log evidence may disappear much earlier than the stored records."
+
+### Q10. Which part of your system has the weakest tracking?
+
+**Answer:**
+
+"The batch-processing part has less detailed tracking compared to the decider.
+
+The S3 upload has one correlation ID, so the first three processing steps are tracked at the file or job level.
+
+The decider provides tracking for individual PNRs.
+
+The enrichment job also processes everything under the validated folder, so it uses a job-level ID.
+
+In the future, I would add PNR-level logging for quarantined and flagged records. I would avoid adding unnecessary logs for every successfully processed row."
+
+### Q11. What mistakes did AI or automation make during your work?
+
+**Answer:**
+
+"One issue was in the replay verification logic. The assistant-generated verification code gave an incorrect NOT PROVEN result.
+
+I checked the actual numbers and logs instead of blindly trusting the result. I found and corrected the issue in the verification code.
+
+Another issue happened during the first deployment.
+
+Three parallel deployments tried to create the SAM bucket at the same time in a new AWS account. This caused a conflict.
+
+I deployed again and recorded the required improvement in my backlog.
+
+My learning is that AI-generated code and automation results must always be verified using actual evidence."
+
+---
+
+## 4. WHAT I WOULD IMPROVE BEFORE PRODUCTION (Minute 4–5)
+
+There are five major improvements I would make before moving this solution to production.
+
+**1. Complete the model integration**
+
+I would configure a working model endpoint or a suitable alternative and run the complete capstone again.
+
+I would then compare how many refunds are approved, rejected or sent for manual review.
+
+**2. Prepare for manual-review capacity**
+
+I would define how many refunds the review team can handle during a model outage.
+
+I would also configure an alert if a review remains open for too long.
+
+**3. Secure the replay process**
+
+I would create a separate IAM role for replay operations.
+
+Every replay should have an audit record, and the system should prevent unsafe replays after the 90-day limit.
+
+**4. Use actual business data**
+
+Currently, booking data is seeded and settlement is only projected.
+
+I would integrate real booking feeds and actual remittance matching.
+
+**5. Improve deployment and monitoring**
+
+I would implement:
+- Multi-account deployment.
+- CI/CD pipelines instead of laptop-based deployment using long-term credentials.
+- Proper monitoring and service-level objectives (SLOs) for the complete money-processing flow.
+
+---
+
+## 5. WHAT I WILL BE HONEST ABOUT
+
+I will clearly explain the current limitations instead of presenting incomplete work as fully completed.
+
+**My current self-assessment is 14 out of 24.**
+
+The following items are still pending:
+
+1. Day 9 IAM fix (Part C) is not completed.
+2. Cost check (Part D) is not completed.
+3. Day 9 alarms are not deployed in the current AWS account.
+4. I have not tested a stale or out-of-order event in this run.
+
+**Testing limitations:**
+
+- The decision test suite (24/24) and risk test suite (23/23) were executed during Days 7–8. I did not rerun them today.
+- Only the determinism test (3/3) was rerun today.
+- The Poison Message to DLQ test was performed in an earlier sandbox account. I did not repeat it in the current account.
+
+**One more important clarification:**
+
+"This project produces a settlement projection, not an actual settlement.
+
+Actual remittance matching has not been implemented."
+
+---
+
+## 6. COMMANDS TO SHOW DURING THE REVIEW
+
+If reviewers want to see the implementation and evidence live, I can execute the following commands.
+
+**AWS profile:** `accelya-d7`
+
+First, configure the profile in Git Bash:
+
+```bash
+export AWS_PROFILE=accelya-d7
+```
+
+**1. View the processing trace**
+
+```bash
+python3 day9/scripts/insights.py trace 30 --run suhita-d10-001-BBCJCE
+```
+
+**2. Check request and decision reconciliation**
+
+```bash
+python3 day10/scripts/athena10.py day10/capstone/sql/11_reconcile.sql --run suhita-d10-001
+```
+
+**3. Check settlement projection**
+
+```bash
+python3 day10/scripts/athena10.py day10/capstone/sql/13_projected_settlement.sql --run suhita-d10-001
+```
+
+**4. Check open manual reviews**
+
+```bash
+python3 day10/scripts/athena10.py day10/capstone/sql/15_open_reviews.sql --run suhita-d10-001
+```
+
+**5. Run the replay in dry-run mode**
+
+```bash
+python3 day10/capstone/replay.py --run suhita-d10-001 --dry-run
+```
+
+**6. Run the test suite**
+
+```bash
+python3 day10/tests/run_tests.py
+```
+
+**7. Check alarm configuration**
+
+```bash
+python3 day9/scripts/alarms.py
+```
+
+### IMPORTANT
+
+Do not execute `cleanup_day10.sh` before the walkthrough or peer review.
+
+This script deletes the deployed stacks and the evidence required for the demonstration.
+
+---
+
+## FINAL CLOSING STATEMENT
+
+"My main objective was to build and demonstrate an end-to-end airline AI refund-processing flow.
+
+I have demonstrated batch processing, Fargate enrichment, API integration, FIFO queue processing, refund decisions, event-level reconciliation, settlement projection and safe replay.
+
+The most important result is that replaying the same six events did not create duplicate decisions or change the existing records.
+
+I also identified and documented the limitations, especially the unavailable model endpoint and the incomplete production-readiness items.
+
+I understand what is working, what is not yet complete, and what needs to be improved before production.
+
+That is what I wanted to demonstrate through this capstone."
