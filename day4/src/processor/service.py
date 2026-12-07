@@ -6,20 +6,17 @@ logger, so every path is unit-testable with a fake S3. Error classification live
   Data problem      -> NEVER raise. Route to quarantine/ (one record, or the whole file) and carry on.
   Transient AWS     -> raise RecoverableError. Lambda retries the async event twice, then the DLQ holds it.
   Anything unknown  -> let it propagate (AccessDenied, a bug). Same retry + DLQ path, for a human to read.
-
-LAB 2: implement process_object() below with your AI assistant (prompt: day4/prompts/m4-processor-prompt.md).
-Done when: python3 day4/tests/run_tests.py shows unit 13/13.
 """
-import csv           # noqa: F401  (you will need these)
-import hashlib       # noqa: F401
-import io            # noqa: F401
-import json          # noqa: F401
-from collections import Counter, defaultdict   # noqa: F401
+import csv
+import hashlib
+import io
+import json
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 
-from botocore.exceptions import ClientError    # noqa: F401
+from botocore.exceptions import ClientError
 
-from validator import FileNameError, business_date, classify, load_ref, load_rules   # noqa: F401
+from validator import FileNameError, business_date, classify, load_ref, load_rules
 
 TRANSIENT_CODES = {"SlowDown", "InternalError", "ServiceUnavailable", "RequestTimeout",
                    "Throttling", "ThrottlingException", "RequestLimitExceeded"}
@@ -44,33 +41,139 @@ def load_ruleset(cfg):
     return Ruleset(file_rules, rules, rules_sha, ref, ref_sha)
 
 
+def _code(e):
+    return e.response.get("Error", {}).get("Code", "")
+
+
+def _raise_classified(e):
+    status = e.response.get("ResponseMetadata", {}).get("HTTPStatusCode", 0)
+    if _code(e) in TRANSIENT_CODES or status >= 500:
+        raise RecoverableError(_code(e) or str(status)) from e
+    raise e
+
+
+def _put(s3, bucket, key, body, cid, sha, content_type):
+    try:
+        s3.put_object(Bucket=bucket, Key=key, Body=body, ContentType=content_type,
+                      Metadata={"correlation-id": cid, "source-sha256": sha})
+    except ClientError as e:
+        _raise_classified(e)
+
+
+def _previous_manifest(s3, bucket, key):
+    try:
+        return json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
+    except ClientError as e:
+        if _code(e) in ("NoSuchKey", "404"):
+            return None
+        _raise_classified(e)
+
+
+def _csv_bytes(header, rows):
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(header)
+    w.writerows(rows)
+    return buf.getvalue().encode("utf-8")
+
+
 def process_object(s3, cfg, ruleset, bucket, key, cid, logger):
-    """Process one raw object. Returns a dict with "status" and, when a manifest exists, "manifest".
+    """Process raw/<name>. Returns {"status": processed | already_processed | quarantined | ignored | missing, ...}."""
+    name = key.rsplit("/", 1)[-1]
+    if not key.startswith(cfg.raw_prefix):
+        logger.warning("file.ignored", extra={"boundary": "internal", "key": key})
+        return {"status": "ignored"}
 
-    status  ignored            key does not start with cfg.raw_prefix       -> WARNING file.ignored, write nothing
-            missing            get_object says NoSuchKey / 404              -> WARNING file.missing (error_type NoSuchKey)
-            already_processed  manifest exists with the same source_sha256,
-                               rules_sha256 and ref_data_sha256              -> INFO file.already_processed, write nothing
-            quarantined        whole file rejected                          -> WARNING file.quarantined
-            processed          records routed                               -> INFO zone.written per zone, INFO file.processed
+    try:
+        body = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+    except ClientError as e:
+        if _code(e) in ("NoSuchKey", "404"):
+            logger.warning("file.missing", extra={"boundary": "lambda->s3", "key": key, "error_type": "NoSuchKey"})
+            return {"status": "missing"}
+        _raise_classified(e)
+    sha = hashlib.sha256(body).hexdigest()
 
-    name = last part of key; day = validator.business_date(name).isoformat(), or "unknown" if FileNameError.
-    Whole-file reasons: "filename" (no date in the name), "unreadable" (not UTF-8), "empty" (no header),
-    or the header file rule from the rules file ("schema").
+    try:
+        day, file_problem = business_date(name).isoformat(), None
+    except FileNameError:
+        day, file_problem = "unknown", "filename"
+    manifest_key = f"{cfg.manifest_prefix}business_date={day}/{name}.manifest.json"
 
-    Layout (same as Day 3's classify.py --zones, so the bytes match):
-      validated/business_date=<day>/<name>                 header + flags + source_line; validated AND flagged rows
-      quarantine/<reason>/business_date=<day>/<name>       header + source_line
-      quarantine/<reason>/business_date=<day>/<name>.sidecar.json
-            {"source_key", "correlation_id", "reason", "records": [{"source_line", "rule_id"}]}   (json indent=1)
-            whole-file quarantine: "records": [{"file_rule": <rule or reason>}]; unreadable/filename keep the raw bytes
-      manifests/business_date=<day>/<name>.manifest.json   written LAST (it marks the file as done)
-            source_key, source_sha256, business_date, correlation_id, rules_sha256, ref_data_sha256, rows_in,
-            file_route, validated, flagged, duplicates, quarantined {reason: count}, balanced
+    prev = _previous_manifest(s3, bucket, manifest_key)
+    if prev and (prev.get("source_sha256"), prev.get("rules_sha256"), prev.get("ref_data_sha256")) == \
+            (sha, ruleset.rules_sha256, ruleset.ref_data_sha256):
+        logger.info("file.already_processed", extra={"boundary": "internal", "key": manifest_key})
+        return {"status": "already_processed", "manifest": prev}
 
-    Every put_object carries Metadata {"correlation-id": cid, "source-sha256": <sha256 of the raw bytes>}.
-    Errors: ClientError with a code in TRANSIENT_CODES or HTTP status >= 500 -> raise RecoverableError;
-            any other ClientError -> re-raise it unchanged. Data problems never raise.
-    Logging: identifiers and counts only (key, record_count, error_type). Never a row or a field value.
-    """
-    raise NotImplementedError("Lab 2: implement process_object")
+    header, records, text_rows = [], [], []
+    try:
+        text = body.decode("utf-8")
+        reader = csv.DictReader(io.StringIO(text, newline=""))
+        header = reader.fieldnames or []
+        records = list(reader)
+        text_rows = list(csv.reader(io.StringIO(text, newline="")))[1:]
+        if not header:
+            file_problem = "empty"
+    except (UnicodeDecodeError, csv.Error):
+        header, records, text_rows, file_problem = [], [], [], "unreadable"
+
+    manifest = {"source_key": key, "source_sha256": sha, "business_date": day, "correlation_id": cid,
+                "rules_sha256": ruleset.rules_sha256, "ref_data_sha256": ruleset.ref_data_sha256,
+                "rows_in": len(records)}
+
+    if file_problem:
+        file_res, results = {"route": "quarantine", "reason": file_problem, "rule": file_problem}, []
+    else:
+        file_res, results = classify(business_date(name), header, records,
+                                     ruleset.file_rules, ruleset.rules, ruleset.ref)
+
+    if file_res["route"] == "quarantine":
+        reason = file_res["reason"]
+        folder = f"{cfg.quarantine_prefix}{reason}/business_date={day}/"
+        if file_problem:          # can't trust the bytes as CSV: keep them exactly as received
+            _put(s3, bucket, folder + name, body, cid, sha, "application/octet-stream")
+        else:
+            _put(s3, bucket, folder + name, _csv_bytes(header + ["source_line"],
+                 [r + [i + 2] for i, r in enumerate(text_rows)]), cid, sha, "text/csv")
+        side = {"source_key": key, "correlation_id": cid, "reason": reason,
+                "records": [{"file_rule": file_res["rule"]}]}
+        _put(s3, bucket, folder + name + ".sidecar.json", json.dumps(side, indent=1).encode(), cid, sha, "application/json")
+        manifest.update(file_route="quarantine", validated=0, flagged=0, duplicates=0,
+                        quarantined={reason: len(records)}, balanced=True)
+        logger.warning("file.quarantined", extra={"boundary": "lambda->s3", "key": folder + name,
+                                                  "record_count": len(records)})
+        _put(s3, bucket, manifest_key, json.dumps(manifest, indent=1).encode(), cid, sha, "application/json")
+        return {"status": "quarantined", "manifest": manifest}
+
+    by_zone = defaultdict(list)
+    for r in results:
+        if r["route"] in ("validated", "flagged"):
+            by_zone[("validated", "")].append(r)
+        elif r["route"] == "quarantine":
+            by_zone[("quarantine", r["reason"])].append(r)
+    for (zone, reason), items in by_zone.items():
+        if zone == "validated":
+            k = f"{cfg.validated_prefix}business_date={day}/{name}"
+            data = _csv_bytes(header + ["flags", "source_line"],
+                              [text_rows[r["line"] - 2] + [";".join(r["flags"]), r["line"]] for r in items])
+        else:
+            k = f"{cfg.quarantine_prefix}{reason}/business_date={day}/{name}"
+            data = _csv_bytes(header + ["source_line"], [text_rows[r["line"] - 2] + [r["line"]] for r in items])
+            side = {"source_key": key, "correlation_id": cid, "reason": reason,
+                    "records": [{"source_line": r["line"], "rule_id": r["rule"]} for r in items]}
+            _put(s3, bucket, k + ".sidecar.json", json.dumps(side, indent=1).encode(), cid, sha, "application/json")
+        _put(s3, bucket, k, data, cid, sha, "text/csv")
+        logger.info("zone.written", extra={"boundary": "lambda->s3", "key": k, "record_count": len(items)})
+
+    counts = Counter(r["route"] for r in results)
+    manifest.update(file_route="accepted", validated=counts["validated"], flagged=counts["flagged"],
+                    duplicates=counts["duplicate"],
+                    quarantined=dict(Counter(r["reason"] for r in results if r["route"] == "quarantine")))
+    total = counts["validated"] + counts["flagged"] + counts["duplicate"] + counts["skipped"] + \
+        sum(manifest["quarantined"].values())
+    manifest["balanced"] = total == len(records)
+    _put(s3, bucket, manifest_key, json.dumps(manifest, indent=1).encode(), cid, sha, "application/json")
+    logger.info("file.processed", extra={"boundary": "lambda->s3", "key": manifest_key, "record_count": len(records)})
+    if not manifest["balanced"]:
+        logger.error("manifest.unbalanced", extra={"boundary": "internal", "error_type": "ManifestUnbalanced"})
+    return {"status": "processed", "manifest": manifest}

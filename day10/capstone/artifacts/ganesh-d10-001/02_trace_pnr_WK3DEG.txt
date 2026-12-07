@@ -1,0 +1,4 @@
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=ganesh-d10-001-WK3DEG
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=inference.scored  correlation_id=ganesh-d10-001-WK3DEG
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=ganesh-d10-001-WK3DEG
+3 row(s); scanned 13 log lines in 3 group(s), last 30 min

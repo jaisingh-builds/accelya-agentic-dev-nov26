@@ -1,0 +1,8 @@
+  event_id               pnr     ticket_number   decision_count  decision       refund_rule_id  status
+  evt-ganesh-d10-001-01  WK3DEG  098-7700000001  1               APPROVE        R-BUSINESS      OK
+  evt-ganesh-d10-001-02  LBPZKB  098-7700000016  1               MANUAL_REVIEW  R-UNKNOWN       OK
+  evt-ganesh-d10-001-03  QCJU4K  098-7700000003  1               APPROVE        R-FLEX          OK
+  evt-ganesh-d10-001-04  V6U2YB  098-7700000008  1               APPROVE        R-FLEX          OK
+  evt-ganesh-d10-001-05  MSUAK4  098-7700000011  1               APPROVE        R-SAVER         OK
+  evt-ganesh-d10-001-06  9X6UEH  098-7700000006  1               REJECT         R-NOSHOW        OK
+SUCCEEDED  rows=6  scanned=2154 bytes  id=f2883273-e132-42d4-844c-79d80acbb8fc

@@ -1,0 +1,3 @@
+  currency  tickets_in_run  total_fare_issued  total_approved_refund  projected_net_settlement  open_reviews_count  approved_count  rejected_count
+  INR       5               64223.98           59595.99               4627.99                   0                   4               1
+SUCCEEDED  rows=1  scanned=13994 bytes  id=6b3c484e-190c-4b7b-9b69-3420082afab0

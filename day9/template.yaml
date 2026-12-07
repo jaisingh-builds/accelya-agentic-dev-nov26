@@ -81,8 +81,40 @@ Resources:
                  [".", "Errors", ".", "."],
                  [".", "Throttles", ".", "."],
                  [".", "AsyncEventsDropped", ".", "."]]}}
-            ,{"type": "text", "x": 8, "y": 2, "width": 16, "height": 6,
-             "properties": {"markdown": "### TODO Lab 2 - your widgets go here\nSee day9/LABS.md Lab 2 for the five that are still missing."}}
+            ,{"type": "metric", "x": 8, "y": 2, "width": 8, "height": 6,
+             "properties": {"title": "Container: task-failed events (m5 enrich)", "region": "${AWS::Region}",
+               "view": "timeSeries", "stat": "Sum", "period": 60,
+               "metrics": [
+                 ["AWS/Events", "TriggeredRules", "RuleName", "accelya-m9-${LearnerId}-task-failed"]]}}
+            ,{"type": "metric", "x": 16, "y": 2, "width": 8, "height": 6,
+             "properties": {"title": "Events queue: age and depth (m8 refund-events + DLQ)", "region": "${AWS::Region}",
+               "view": "timeSeries", "stat": "Maximum", "period": 60,
+               "metrics": [
+                 ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", "accelya-m8-${LearnerId}-refund-events.fifo"],
+                 ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "accelya-m8-${LearnerId}-refund-events.fifo"],
+                 ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "accelya-m8-${LearnerId}-refund-events-dlq.fifo"]]}}
+            ,{"type": "metric", "x": 0, "y": 8, "width": 8, "height": 6,
+             "properties": {"title": "Decider: errors, throttles, p95 duration (m8 refund-decider)", "region": "${AWS::Region}",
+               "view": "timeSeries", "period": 60,
+               "metrics": [
+                 ["AWS/Lambda", "Errors", "FunctionName", "accelya-m8-${LearnerId}-refund-decider", {"stat": "Sum"}],
+                 [".", "Throttles", ".", ".", {"stat": "Sum"}],
+                 [".", "Duration", ".", ".", {"stat": "p95"}]]}}
+            ,{"type": "metric", "x": 8, "y": 8, "width": 16, "height": 6,
+             "properties": {"title": "Model: recommendation counts + SageMaker endpoint (m8 refund-risk)", "region": "${AWS::Region}",
+               "view": "timeSeries", "stat": "Sum", "period": 60,
+               "metrics": [
+                 ["Accelya/Refunds", "recommendation_count", "recommendation", "auto_approve"],
+                 [".", ".", ".", "manual_review"],
+                 [".", ".", ".", "reject_suggested"],
+                 [".", ".", ".", "no_model"],
+                 ["AWS/SageMaker", "Invocations", "EndpointName", "accelya-m8-${LearnerId}-refund-risk", "VariantName", "AllTraffic"],
+                 [".", "Invocation5XXErrors", ".", ".", ".", "."],
+                 [".", "ModelLatency", ".", ".", ".", ".", {"stat": "p95"}]]}}
+            ,{"type": "log", "x": 0, "y": 14, "width": 24, "height": 6,
+             "properties": {"title": "Estate WARNING and ERROR log lines (m4, m5, m8)", "region": "${AWS::Region}",
+               "view": "table",
+               "query": "SOURCE '/aws/lambda/accelya-m4-${LearnerId}-processor' | SOURCE '/ecs/accelya-m5-${LearnerId}-enrich' | SOURCE '/aws/lambda/accelya-m8-${LearnerId}-refund-decider' | fields @timestamp, @log, level, message, correlation_id, error_type | filter level = 'ERROR' or level = 'WARNING' | sort @timestamp desc | limit 40"}}
           ]
         }
 
@@ -94,6 +126,168 @@ Resources:
   #   decider-errors           decider Errors + Throttles
   #   batch-failures           processor Errors + Throttles + AsyncEventsDropped
   # ops topic ARN: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts'
+
+  InferenceErrorRateAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m9-${LearnerId}-inference-error-rate'
+      AlarmDescription: >
+        Runbook - more than 25% of scorings fell back to no_model, indicating the endpoint is cold or failing.
+        Check SageMaker endpoint health; if cold-start: warm up. If 5XX: check model logs and redeploy.
+      Metrics:
+        - Id: m_no_model
+          MetricStat:
+            Metric:
+              Namespace: Accelya/Refunds
+              MetricName: recommendation_count
+              Dimensions: [{Name: recommendation, Value: no_model}]
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: m_auto_approve
+          MetricStat:
+            Metric:
+              Namespace: Accelya/Refunds
+              MetricName: recommendation_count
+              Dimensions: [{Name: recommendation, Value: auto_approve}]
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: m_manual_review
+          MetricStat:
+            Metric:
+              Namespace: Accelya/Refunds
+              MetricName: recommendation_count
+              Dimensions: [{Name: recommendation, Value: manual_review}]
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: m_reject_suggested
+          MetricStat:
+            Metric:
+              Namespace: Accelya/Refunds
+              MetricName: recommendation_count
+              Dimensions: [{Name: recommendation, Value: reject_suggested}]
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: total
+          Expression: 'FILL(m_no_model, 0) + FILL(m_auto_approve, 0) + FILL(m_manual_review, 0) + FILL(m_reject_suggested, 0)'
+          ReturnData: false
+        - Id: error_rate
+          Expression: 'IF(total > 0, FILL(m_no_model, 0) / total, 0)'
+          ReturnData: true
+          Label: no_model share
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0.25
+      EvaluationPeriods: 2
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+      OKActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+
+  ContainerTaskFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m9-${LearnerId}-container-task-failed'
+      AlarmDescription: >
+        Runbook - an m5 enrich container task stopped with a non-zero exit code (codes: 2=config, 3=no input, 4=imbalance, 1=other).
+        Check ECS task logs and the ops inbox event for the exit code, then fix the root cause before rerunning the job.
+      Namespace: AWS/Events
+      MetricName: TriggeredRules
+      Dimensions: [{Name: RuleName, Value: !Sub 'accelya-m9-${LearnerId}-task-failed'}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+      OKActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+
+  DeciderErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m9-${LearnerId}-decider-errors'
+      AlarmDescription: >
+        Runbook - the refund-decider Lambda has errors or throttles. Note: per-record ReportBatchItemFailures failures
+        do NOT count in Errors; check the DLQ alarm and batch-failures too. Errors here = function-level exceptions.
+        Check CloudWatch Logs for the decider; check for throttling with Throttles metric.
+      Metrics:
+        - Id: m_errors
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m8-${LearnerId}-refund-decider'}]
+            Period: 60
+            Stat: Sum
+          ReturnData: false
+        - Id: m_throttles
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Throttles
+              Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m8-${LearnerId}-refund-decider'}]
+            Period: 60
+            Stat: Sum
+          ReturnData: false
+        - Id: errors_and_throttles
+          Expression: 'FILL(m_errors, 0) + FILL(m_throttles, 0)'
+          ReturnData: true
+          Label: Errors + Throttles
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+      OKActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+
+  BatchFailuresAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m9-${LearnerId}-batch-failures'
+      AlarmDescription: >
+        Runbook - the m4 processor Lambda has errors, throttles, or dropped async events.
+        AsyncEventsDropped counts S3 uploads that never reached the function (no log line written).
+        Check CloudWatch Logs for the processor; check the processor DLQ for dropped events.
+      Metrics:
+        - Id: m_errors
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m4-${LearnerId}-processor'}]
+            Period: 60
+            Stat: Sum
+          ReturnData: false
+        - Id: m_throttles
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Throttles
+              Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m4-${LearnerId}-processor'}]
+            Period: 60
+            Stat: Sum
+          ReturnData: false
+        - Id: m_dropped
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: AsyncEventsDropped
+              Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m4-${LearnerId}-processor'}]
+            Period: 60
+            Stat: Sum
+          ReturnData: false
+        - Id: batch_failures
+          Expression: 'FILL(m_errors, 0) + FILL(m_throttles, 0) + FILL(m_dropped, 0)'
+          ReturnData: true
+          Label: Errors + Throttles + AsyncEventsDropped
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+      OKActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
 
 Outputs:
   DashboardName: {Value: !Ref Dashboard}

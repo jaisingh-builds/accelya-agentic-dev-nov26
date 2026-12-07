@@ -1,0 +1,7 @@
+  pnr     ticket_number   airline_code  fare_class  fare_issued  decision  refund_rule_id  approved_refund  projected_net_settlement  currency  correlation_id
+  9X6UEH  098-7700000006  AI            V           3745.99      REJECT    R-NOSHOW        0.00             3745.99                   INR       ganesh-d10-001-9X6UEH
+  MSUAK4  098-7700000011  AI            L           3528.00      APPROVE   R-SAVER         2646.00          882.00                    INR       ganesh-d10-001-MSUAK4
+  QCJU4K  098-7700000003  AI            M           6961.00      APPROVE   R-FLEX          6961.00          0.00                      INR       ganesh-d10-001-QCJU4K
+  V6U2YB  098-7700000008  AI            B           5918.99      APPROVE   R-FLEX          5918.99          0.00                      INR       ganesh-d10-001-V6U2YB
+  WK3DEG  098-7700000001  AI            D           44070.00     APPROVE   R-BUSINESS      44070.00         0.00                      INR       ganesh-d10-001-WK3DEG
+SUCCEEDED  rows=5  scanned=21100 bytes  id=33c87fca-93ab-48f9-94a5-cfc9df61db31

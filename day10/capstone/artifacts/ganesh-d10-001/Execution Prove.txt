@@ -1,0 +1,598 @@
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day10/capstone/capstone_flow.py --run $L-d10-001 --dry-run
+{"ts": "2026-12-07T18:01:35.049+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->env", "message": "env.loaded", "b4": "accelya-m4-ganesh-891377148467", "b5": "accelya-m5-ganesh-891377148467", "api": "https://stpk3el9zh.execute-api.us-east-1"}
+{"ts": "2026-12-07T18:01:35.265+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local", "message": "flow.started", "scope": "seeded_booking=true  projected_settlement=true  no_pii=true", "ticket_count": 6, "dry_run": true}
+
+────────────────────────────────────────────────────────────────────────
+[1/9] Building ticket-issue CSV → s3://accelya-m4-ganesh-891377148467/raw/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv
+{"ts": "2026-12-07T18:01:35.266+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->csv", "message": "csv.built", "ticket_count": 6, "airline": "AI"}
+  [DRY-RUN] Would upload 504 bytes → s3://accelya-m4-ganesh-891377148467/raw/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv
+      ✓ 6 rows  |  correlation-id=ganesh-d10-001-batch
+      Columns: pnr, ticket_number, airline_code, fare_class, od_pair, issue_date, fare_amount, currency, agency_iata
+
+[2/9] Waiting for Day 4 Lambda manifest (up to 5 min)...
+      [DRY-RUN] manifest={'validated': 6, 'flagged': 0, 'quarantined': {}, 'balanced': True}
+      ✓ validated=6  quarantined={}  balanced=True
+
+[3/9] Copying validated/ → s3://accelya-m5-ganesh-891377148467/validated/business_date=2026-12-07/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv
+  [DRY-RUN] Would copy s3://accelya-m4-ganesh-891377148467/validated/business_date=2026-12-07/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv → s3://accelya-m5-ganesh-891377148467/validated/business_date=2026-12-07/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv
+      ✓ Wire 4→5 complete
+
+[4/9] Running Day 5 ECS enrichment task (up to 10 min)...
+  [DRY-RUN] Would run ECS task accelya-m5-ganesh-enrich with CORRELATION_ID=ganesh-d10-001-job
+      ✓ ECS task STOPPED exit=0  |  curated/ updated  |  CID=ganesh-d10-001-job
+
+[5/9] Warming SageMaker endpoint (R-NOMODEL fallback if unavailable)...
+  [DRY-RUN] Would warm SageMaker endpoint
+      ✓ Endpoint warm (5 parallel calls × 2 rounds)
+
+[6/9] Posting 6 cancellation events via API Gateway...
+  [DRY-RUN] Would POST evt-ganesh-d10-001-01 pnr=WK3DEG story=MANUAL_REVIEW-R-RISK
+  [DRY-RUN] Would POST evt-ganesh-d10-001-02 pnr=LBPZKB story=MANUAL_REVIEW-R-UNKNOWN
+  [DRY-RUN] Would POST evt-ganesh-d10-001-03 pnr=QCJU4K story=APPROVE-R-FLEX
+  [DRY-RUN] Would POST evt-ganesh-d10-001-04 pnr=V6U2YB story=APPROVE-R-FLEX
+  [DRY-RUN] Would POST evt-ganesh-d10-001-05 pnr=MSUAK4 story=APPROVE-R-SAVER
+  [DRY-RUN] Would POST evt-ganesh-d10-001-06 pnr=9X6UEH story=REJECT-R-NOSHOW
+      ✓ Posted 6/6 accepted
+      ✓  evt-ganesh-d10-001-01  pnr=WK3DEG  story=MANUAL_REVIEW-R-RISK       HTTP 0
+      ✓  evt-ganesh-d10-001-02  pnr=LBPZKB  story=MANUAL_REVIEW-R-UNKNOWN    HTTP 0
+      ✓  evt-ganesh-d10-001-03  pnr=QCJU4K  story=APPROVE-R-FLEX             HTTP 0
+      ✓  evt-ganesh-d10-001-04  pnr=V6U2YB  story=APPROVE-R-FLEX             HTTP 0
+      ✓  evt-ganesh-d10-001-05  pnr=MSUAK4  story=APPROVE-R-SAVER            HTTP 0
+      ✓  evt-ganesh-d10-001-06  pnr=9X6UEH  story=REJECT-R-NOSHOW            HTTP 0
+
+[7/9] Waiting for all 6 decisions in DynamoDB...
+      [DRY-RUN] Skipping DynamoDB decision poll (no events were posted)
+
+[8/9] Checking CloudWatch alarms (Day 9 observability)...
+      [DRY-RUN] Skipping alarm check
+
+[9/9] Checking Dead Letter Queue...
+      ✓ DLQ is empty
+{"ts": "2026-12-07T18:01:35.268+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local", "message": "flow.finished", "tickets_issued": 6, "cancellations_sent": 6, "dlq_count": 0}
+
+╔══════════════════════════════════════════════════════════════════════════╗
+║  CAPSTONE FLOW FINISHED — now collect evidence                          ║
+╠══════════════════════════════════════════════════════════════════════════╣
+║                                                                          ║
+║  Run ID   : ganesh-d10-001                                            ║
+║  Batch CID: ganesh-d10-001-batch                                 ║
+║  Job CID  : ganesh-d10-001-job                                   ║
+║  PNR CID  : ganesh-d10-001-<PNR>  (one per ticket)                ║
+║                                                                          ║
+╠══ R2: Trace one PNR ═════════════════════════════════════════════════════╣
+║                                                                          ║
+║  # Full run (all log groups)                                             ║
+║  python3 day9/scripts/insights.py trace 30 --run ganesh-d10-001
+║                                                                          ║
+║  # One PNR trace (the MANUAL_REVIEW story)                               ║
+║  python3 day9/scripts/insights.py trace 30 --run ganesh-d10-001-WK3DEG
+║                                                                          ║
+╠══ R3+R4: SQL queries ════════════════════════════════════════════════════╣
+║                                                                          ║
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/11_all_decided.sql     --run ganesh-d10-001
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/12_over_refunds.sql    --run ganesh-d10-001
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/13_settlement_pnr.sql  --run ganesh-d10-001
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/14_settlement_total.sql --run ganesh-d10-001
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/15_open_reviews.sql    --run ganesh-d10-001
+║                                                                          ║
+╠══ R5: Replay ════════════════════════════════════════════════════════════╣
+║                                                                          ║
+║  python3 day10/capstone/replay.py --run ganesh-d10-001
+║                                                                          ║
+╠══ R6: Alarms + HITL inbox ═══════════════════════════════════════════════╣
+║                                                                          ║
+║  python3 day9/scripts/alarms.py                                          ║
+║  python3 day8/scripts/inbox.py                                           ║
+║                                                                          ║
+╠══ Collect ALL artifacts in one shot ═════════════════════════════════════╣
+║                                                                          ║
+║  python3 day10/capstone/collect_artifacts.py --run ganesh-d10-001
+║                                                                          ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$
+
+
+
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day10/capstone/capstone_flow.py --run $L-d10-001
+{"ts": "2026-12-07T18:03:40.535+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->env", "message": "env.loaded", "b4": "accelya-m4-ganesh-891377148467", "b5": "accelya-m5-ganesh-891377148467", "api": "https://stpk3el9zh.execute-api.us-east-1"}
+{"ts": "2026-12-07T18:03:40.945+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local", "message": "flow.started", "scope": "seeded_booking=true  projected_settlement=true  no_pii=true", "ticket_count": 6, "dry_run": false}
+
+────────────────────────────────────────────────────────────────────────
+[1/9] Building ticket-issue CSV → s3://accelya-m4-ganesh-891377148467/raw/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv
+{"ts": "2026-12-07T18:03:40.949+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->csv", "message": "csv.built", "ticket_count": 6, "airline": "AI"}
+{"ts": "2026-12-07T18:03:42.746+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->s3", "message": "file.uploaded", "key": "raw/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv", "bucket": "accelya-m4-ganesh-891377148467", "size_bytes": 504, "ticket_count": 6}
+      ✓ 6 rows  |  correlation-id=ganesh-d10-001-batch
+      Columns: pnr, ticket_number, airline_code, fare_class, od_pair, issue_date, fare_amount, currency, agency_iata
+
+[2/9] Waiting for Day 4 Lambda manifest (up to 5 min)...
+{"ts": "2026-12-07T18:03:42.747+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "lambda->s3", "message": "manifest.waiting", "key": "manifests/business_date=2026-12-07/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv.manifest.json", "timeout_s": 300}
+{"ts": "2026-12-07T18:03:48.372+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "lambda->s3", "message": "manifest.received", "validated": 5, "flagged": 0, "quarantined": {"referential": 1}, "balanced": true}
+      ✓ validated=5  quarantined={'referential': 1}  balanced=True
+{"ts": "2026-12-07T18:03:48.373+00:00", "level": "WARNING", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "lambda->s3", "message": "manifest.has_quarantined", "quarantined": {"referential": 1}, "note": "Quarantined rows explained in trace note \u00a71"}
+
+[3/9] Copying validated/ → s3://accelya-m5-ganesh-891377148467/validated/business_date=2026-12-07/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv
+{"ts": "2026-12-07T18:03:50.826+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "s3->s3", "message": "file.copied_m4_to_m5", "src_bucket": "accelya-m4-ganesh-891377148467", "dst_bucket": "accelya-m5-ganesh-891377148467", "key": "validated/business_date=2026-12-07/ticket_issue_AI_2026-12-07_ganesh-d10-001.csv"}
+      ✓ Wire 4→5 complete
+
+[4/9] Running Day 5 ECS enrichment task (up to 10 min)...
+{"ts": "2026-12-07T18:03:50.827+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->ecs", "message": "ecs.task_starting", "cluster": "accelya-m5-ganesh", "task_def": "accelya-m5-ganesh-enrich", "job_cid": "ganesh-d10-001-job"}
+{"ts": "2026-12-07T18:03:53.385+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->ecs", "message": "ecs.task_launched", "task_id": "fd1181de9a2442feaa73f9c7e4ad41c7"}
+{"ts": "2026-12-07T18:03:53.386+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "ecs->s3", "message": "ecs.task_waiting", "task_id": "fd1181de9a2442feaa73f9c7e4ad41c7"}
+{"ts": "2026-12-07T18:04:53.694+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "ecs->s3", "message": "ecs.task_finished", "exit_code": 0}
+      ✓ ECS task STOPPED exit=0  |  curated/ updated  |  CID=ganesh-d10-001-job
+
+[5/9] Warming SageMaker endpoint (R-NOMODEL fallback if unavailable)...
+{"ts": "2026-12-07T18:04:53.696+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->sagemaker", "message": "model.warming", "script": "day8/scripts/invoke_model.py"}
+    [warm]   round 1: 9080 ms  9328 ms  9072 ms  9099 ms  9068 ms
+    [warm]   round 2: 279 ms  274 ms  270 ms  268 ms  267 ms
+    [warm] warm: up to 5 instances ready for the next few minutes
+      ✓ Endpoint warm (5 parallel calls × 2 rounds)
+
+[6/9] Posting 6 cancellation events via API Gateway...
+{"ts": "2026-12-07T18:05:05.993+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->apigw", "message": "cancellation.posted", "event_id": "evt-ganesh-d10-001-01", "pnr": "WK3DEG", "story": "MANUAL_REVIEW-R-RISK", "http": 200}
+{"ts": "2026-12-07T18:05:06.894+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->apigw", "message": "cancellation.posted", "event_id": "evt-ganesh-d10-001-02", "pnr": "LBPZKB", "story": "MANUAL_REVIEW-R-UNKNOWN", "http": 200}
+{"ts": "2026-12-07T18:05:07.696+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->apigw", "message": "cancellation.posted", "event_id": "evt-ganesh-d10-001-03", "pnr": "QCJU4K", "story": "APPROVE-R-FLEX", "http": 200}
+{"ts": "2026-12-07T18:05:08.627+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->apigw", "message": "cancellation.posted", "event_id": "evt-ganesh-d10-001-04", "pnr": "V6U2YB", "story": "APPROVE-R-FLEX", "http": 200}
+{"ts": "2026-12-07T18:05:09.558+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->apigw", "message": "cancellation.posted", "event_id": "evt-ganesh-d10-001-05", "pnr": "MSUAK4", "story": "APPROVE-R-SAVER", "http": 200}
+{"ts": "2026-12-07T18:05:10.488+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->apigw", "message": "cancellation.posted", "event_id": "evt-ganesh-d10-001-06", "pnr": "9X6UEH", "story": "REJECT-R-NOSHOW", "http": 200}
+      ✓ Posted 6/6 accepted
+      ✓  evt-ganesh-d10-001-01  pnr=WK3DEG  story=MANUAL_REVIEW-R-RISK       HTTP 200
+      ✓  evt-ganesh-d10-001-02  pnr=LBPZKB  story=MANUAL_REVIEW-R-UNKNOWN    HTTP 200
+      ✓  evt-ganesh-d10-001-03  pnr=QCJU4K  story=APPROVE-R-FLEX             HTTP 200
+      ✓  evt-ganesh-d10-001-04  pnr=V6U2YB  story=APPROVE-R-FLEX             HTTP 200
+      ✓  evt-ganesh-d10-001-05  pnr=MSUAK4  story=APPROVE-R-SAVER            HTTP 200
+      ✓  evt-ganesh-d10-001-06  pnr=9X6UEH  story=REJECT-R-NOSHOW            HTTP 200
+
+[7/9] Waiting for all 6 decisions in DynamoDB...
+{"ts": "2026-12-07T18:05:10.495+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->dynamodb", "message": "decisions.waiting", "ticket_count": 6, "table": "accelya-m8-ganesh-ticket-state"}
+{"ts": "2026-12-07T18:05:15.101+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->dynamodb", "message": "decisions.all_received", "count": 6}
+
+[8/9] Checking CloudWatch alarms (Day 9 observability)...
+{"ts": "2026-12-07T18:05:19.172+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->cloudwatch", "message": "alarms.checked", "exit_code": 0}
+    [alarm]   OK                since 17:44:24Z  accelya-m8-ganesh-dlq-not-empty
+    [alarm]   OK                since 17:44:52Z  accelya-m8-ganesh-oldest-message-age
+    [alarm]   OK                since 17:45:12Z  accelya-m8-ganesh-queue-depth
+    [alarm] 3 alarm(s), 0 in ALARM
+
+[9/9] Checking Dead Letter Queue...
+{"ts": "2026-12-07T18:05:23.601+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local->sqs", "message": "dlq.checked", "dlq_visible": 0, "dlq_inflight": 0, "note": "clean"}
+      ✓ DLQ is empty
+{"ts": "2026-12-07T18:05:23.603+00:00", "level": "INFO", "service": "accelya-m10-capstone-flow", "correlation_id": "ganesh-d10-001", "boundary": "local", "message": "flow.finished", "tickets_issued": 6, "cancellations_sent": 6, "dlq_count": 0}
+
+╔══════════════════════════════════════════════════════════════════════════╗
+║  CAPSTONE FLOW FINISHED — now collect evidence                          ║
+╠══════════════════════════════════════════════════════════════════════════╣
+║                                                                          ║
+║  Run ID   : ganesh-d10-001                                            ║
+║  Batch CID: ganesh-d10-001-batch                                 ║
+║  Job CID  : ganesh-d10-001-job                                   ║
+║  PNR CID  : ganesh-d10-001-<PNR>  (one per ticket)                ║
+║                                                                          ║
+╠══ R2: Trace one PNR ═════════════════════════════════════════════════════╣
+║                                                                          ║
+║  # Full run (all log groups)                                             ║
+║  python3 day9/scripts/insights.py trace 30 --run ganesh-d10-001
+║                                                                          ║
+║  # One PNR trace (the MANUAL_REVIEW story)                               ║
+║  python3 day9/scripts/insights.py trace 30 --run ganesh-d10-001-WK3DEG
+║                                                                          ║
+╠══ R3+R4: SQL queries ════════════════════════════════════════════════════╣
+║                                                                          ║
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/11_all_decided.sql     --run ganesh-d10-001
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/12_over_refunds.sql    --run ganesh-d10-001
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/13_settlement_pnr.sql  --run ganesh-d10-001
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/14_settlement_total.sql --run ganesh-d10-001
+║  python3 day10/scripts/athena10.py \                                    ║
+║      day10/capstone/sql/15_open_reviews.sql    --run ganesh-d10-001
+║                                                                          ║
+╠══ R5: Replay ════════════════════════════════════════════════════════════╣
+║                                                                          ║
+║  python3 day10/capstone/replay.py --run ganesh-d10-001
+║                                                                          ║
+╠══ R6: Alarms + HITL inbox ═══════════════════════════════════════════════╣
+║                                                                          ║
+║  python3 day9/scripts/alarms.py                                          ║
+║  python3 day8/scripts/inbox.py                                           ║
+║                                                                          ║
+╠══ Collect ALL artifacts in one shot ═════════════════════════════════════╣
+║                                                                          ║
+║  python3 day10/capstone/collect_artifacts.py --run ganesh-d10-001
+║                                                                          ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+(.venv)
+
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day9/scripts/insights.py trace 30 --run $L-d10-001
+  timestamp=18:03:45  log=/aws/lambda/m4 processor  level=INFO  message=file.received  correlation_id=ganesh-d10-001-batch
+  timestamp=18:03:45  log=/aws/lambda/m4 processor  level=INFO  message=zone.written  correlation_id=ganesh-d10-001-batch
+  timestamp=18:03:45  log=/aws/lambda/m4 processor  level=INFO  message=zone.written  correlation_id=ganesh-d10-001-batch
+  timestamp=18:03:45  log=/aws/lambda/m4 processor  level=INFO  message=file.processed  correlation_id=ganesh-d10-001-batch
+  timestamp=18:04:17  log=/ecs/m5 enrich  level=INFO  message=job.started  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=partition.written  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=partition.written  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=partition.written  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=partition.written  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=partition.written  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=partition.written  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=partition.written  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=partition.written  correlation_id=ganesh-d10-001-job
+  timestamp=18:04:19  log=/ecs/m5 enrich  level=INFO  message=job.finished  correlation_id=ganesh-d10-001-job
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=ganesh-d10-001-WK3DEG
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=inference.scored  correlation_id=ganesh-d10-001-WK3DEG
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=ganesh-d10-001-WK3DEG
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=ganesh-d10-001-QCJU4K
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=inference.scored  correlation_id=ganesh-d10-001-QCJU4K
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=ganesh-d10-001-QCJU4K
+  timestamp=18:05:08  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=ganesh-d10-001-LBPZKB
+  timestamp=18:05:08  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=ganesh-d10-001-LBPZKB
+  timestamp=18:05:08  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=ganesh-d10-001-V6U2YB
+  timestamp=18:05:08  log=/aws/lambda/m8 refund-decider  level=INFO  message=inference.scored  correlation_id=ganesh-d10-001-V6U2YB
+  timestamp=18:05:09  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=ganesh-d10-001-V6U2YB
+  timestamp=18:05:09  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=ganesh-d10-001-MSUAK4
+  timestamp=18:05:09  log=/aws/lambda/m8 refund-decider  level=INFO  message=inference.scored  correlation_id=ganesh-d10-001-MSUAK4
+  timestamp=18:05:09  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=ganesh-d10-001-MSUAK4
+  timestamp=18:05:10  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=ganesh-d10-001-9X6UEH
+  timestamp=18:05:10  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=ganesh-d10-001-9X6UEH
+52 row(s); scanned 76 log lines in 3 group(s), last 30 min
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day9/scripts/insights.py trace 30 --run $L-d10-001-WK3DEG
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=ganesh-d10-001-WK3DEG
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=inference.scored  correlation_id=ganesh-d10-001-WK3DEG
+  timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=ganesh-d10-001-WK3DEG
+3 row(s); scanned 13 log lines in 3 group(s), last 30 min
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day10/scripts/athena10.py day10/capstone/sql/11_all_decided.sql   --run $L-d10-001
+  event_id               pnr     ticket_number   decision_count  decision       refund_rule_id  status
+  evt-ganesh-d10-001-01  WK3DEG  098-7700000001  1               APPROVE        R-BUSINESS      OK
+  evt-ganesh-d10-001-02  LBPZKB  098-7700000016  1               MANUAL_REVIEW  R-UNKNOWN       OK
+  evt-ganesh-d10-001-03  QCJU4K  098-7700000003  1               APPROVE        R-FLEX          OK
+  evt-ganesh-d10-001-04  V6U2YB  098-7700000008  1               APPROVE        R-FLEX          OK
+  evt-ganesh-d10-001-05  MSUAK4  098-7700000011  1               APPROVE        R-SAVER         OK
+  evt-ganesh-d10-001-06  9X6UEH  098-7700000006  1               REJECT         R-NOSHOW        OK
+SUCCEEDED  rows=6  scanned=1392 bytes  id=686d5d9d-fb5c-43bc-9fa9-c3e4d3469ed6
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day10/scripts/athena10.py day10/capstone/sql/12_over_refunds.sql  --run $L-d10-001
+  event_id  pnr  ticket_number  refund_amount  original_fare  currency  decision  refund_rule_id
+SUCCEEDED  rows=0  scanned=13524 bytes  id=7d9cb2b3-2b0c-4818-9a3b-102842b091fb
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ ^C
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day10/scripts/athena10.py day10/capstone/sql/13_settlement_pnr.sql --run $L-d10-001
+  pnr     ticket_number   airline_code  fare_class  fare_issued  decision  refund_rule_id  approved_refund  projected_net_settlement  currency  correlation_id
+  9X6UEH  098-7700000006  AI            V           3745.99      REJECT    R-NOSHOW        0.00             3745.99                   INR       ganesh-d10-001-9X6UEH
+  MSUAK4  098-7700000011  AI            L           3528.00      APPROVE   R-SAVER         2646.00          882.00                    INR       ganesh-d10-001-MSUAK4
+  QCJU4K  098-7700000003  AI            M           6961.00      APPROVE   R-FLEX          6961.00          0.00                      INR       ganesh-d10-001-QCJU4K
+  V6U2YB  098-7700000008  AI            B           5918.99      APPROVE   R-FLEX          5918.99          0.00                      INR       ganesh-d10-001-V6U2YB
+  WK3DEG  098-7700000001  AI            D           44070.00     APPROVE   R-BUSINESS      44070.00         0.00                      INR       ganesh-d10-001-WK3DEG
+SUCCEEDED  rows=5  scanned=21100 bytes  id=81e74182-2f9c-4180-be16-85d2bc21cada
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$
+
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day10/scripts/athena10.py day10/capstone/sql/14_settlement_total.sql --run $L-d10-001
+  currency  tickets_in_run  total_fare_issued  total_approved_refund  projected_net_settlement  open_reviews_count  approved_count  rejected_count
+  INR       5               64223.98           59595.99               4627.99                   0                   4               1
+SUCCEEDED  rows=1  scanned=13994 bytes  id=77918644-f0b7-416a-8d75-e5d3c24ff945
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day10/scripts/athena10.py day10/capstone/sql/15_open_reviews.sql  --run $L-d10-001
+  pnr  ticket_number  decision  refund_rule_id  refund_amount  currency  original_fare  correlation_id  cancellation_timestamp
+SUCCEEDED  rows=0  scanned=13524 bytes  id=7c2a1172-8f36-496d-8e5b-c7719e2640a3
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$
+
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day8/scripts/inbox.py
+Read (and remove) what reached an inbox queue: the MANUAL_REVIEW notifications, or the ops alerts.
+
+    python3 day8/scripts/inbox.py $INBOX     # reviewer view (H1): decision, rule, event_id, correlation_id, masked PNR
+    python3 day8/scripts/inbox.py $OPS       # on-call view: alarm name, new state, reason
+Messages are deleted once printed, so a second read shows only what arrived since.
+
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ bash day9/scripts/queues.sh
+  accelya-m8-ganesh-refund-events.fifo             visible 0    in flight 0
+  accelya-m8-ganesh-refund-events-dlq.fifo         visible 0    in flight 0
+  accelya-m4-ganesh-processor-dlq                  visible 0    in flight 0
+In flight > 0: a held record becomes visible again after the 180 s visibility timeout and is retried.
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day9/scripts/alarms.py
+  OK                since 17:44:24Z  accelya-m8-ganesh-dlq-not-empty
+  OK                since 17:44:52Z  accelya-m8-ganesh-oldest-message-age
+  OK                since 17:45:12Z  accelya-m8-ganesh-queue-depth
+3 alarm(s), 0 in ALARM
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$
+
+
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day10/capstone/replay.py --run $L-d10-001
+{"ts": "2026-12-07T18:18:58.407+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local", "message": "replay.started"}
+
+[1/5] Taking BEFORE snapshot...
+{"ts": "2026-12-07T18:19:01.604172+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local->dynamodb", "message": "snapshot.taken", "label": "before", "idem_items": 6, "ticket_items": 6, "decision_lines": 6}
+      idem_items=6  ticket_items=6  decision_lines=6
+
+[2/5] Reading archived events from s3://accelya-m8-ganesh-refund-data-891377148467/archive/ ...
+{"ts": "2026-12-07T18:19:02.095+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "s3->local", "message": "archive.events_read", "event_count": 6}
+      Found 6 archived events
+
+[3/5] Replaying 6 events with new dedup IDs...
+{"ts": "2026-12-07T18:19:03.756+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local->sqs", "message": "replay.event_sent", "event_id": "evt-ganesh-d10-001-01", "pnr": "WK3DEG", "new_dedup": "9095bf31-b00f-4dc8-b15f-b17a910e0110"}
+{"ts": "2026-12-07T18:19:04.039+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local->sqs", "message": "replay.event_sent", "event_id": "evt-ganesh-d10-001-03", "pnr": "QCJU4K", "new_dedup": "89561fc1-3dbd-4a8d-ad4a-9f23f576e47f"}
+{"ts": "2026-12-07T18:19:04.342+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local->sqs", "message": "replay.event_sent", "event_id": "evt-ganesh-d10-001-02", "pnr": "LBPZKB", "new_dedup": "82d219ab-2cde-42b3-9cf4-b49e060cbd3a"}
+{"ts": "2026-12-07T18:19:04.651+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local->sqs", "message": "replay.event_sent", "event_id": "evt-ganesh-d10-001-04", "pnr": "V6U2YB", "new_dedup": "fdd03555-9dd0-4cba-a80b-8b59ef7113c9"}
+{"ts": "2026-12-07T18:19:04.956+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local->sqs", "message": "replay.event_sent", "event_id": "evt-ganesh-d10-001-05", "pnr": "MSUAK4", "new_dedup": "3bb311f6-be76-49d5-9c5f-e45f3f66abe4"}
+{"ts": "2026-12-07T18:19:05.202+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local->sqs", "message": "replay.event_sent", "event_id": "evt-ganesh-d10-001-06", "pnr": "9X6UEH", "new_dedup": "fba50927-6fc5-4c34-9937-ab8197b8ea23"}
+{"ts": "2026-12-07T18:19:05.202+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local->sqs", "message": "replay.all_sent", "sent_count": 6}
+      Sent 6 events  |  replay correlation prefix: ganesh-d10-001-replay
+
+[4/5] Waiting for decider to process replayed events (timeout=2 min)...
+{"ts": "2026-12-07T18:19:05.203+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.waiting_outcomes", "replay_prefix": "ganesh-d10-001-replay", "expected": 6}
+{"ts": "2026-12-07T18:19:06.704+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:11.958+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:17.214+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:22.569+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:27.911+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:33.163+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:38.418+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:43.768+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:49.020+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:54.353+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:19:59.638+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:05.150+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:10.521+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:15.773+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:21.146+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:26.608+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:31.906+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:37.154+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:42.432+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:47.773+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:53.088+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:20:58.422+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:21:03.700+00:00", "level": "ERROR", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.logs_failed", "error_type": "InvalidParameterException"}
+{"ts": "2026-12-07T18:21:08.706+00:00", "level": "WARNING", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "sqs->lambda->logs", "message": "replay.timeout", "note": "Check CloudWatch manually with the replay prefix"}
+      ⚠  Timeout — verify manually:
+         aws logs filter-log-events --log-group-name C:/Program Files/Git/aws/lambda/accelya-m8-ganesh-refund-decider
+         --filter-pattern '{$.message = "refund.duplicate_skipped"}'
+
+[5/5] Taking AFTER snapshot and comparing...
+      Waiting 15s for Firehose buffer to flush any new lines...
+{"ts": "2026-12-07T18:21:27.092001+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local->dynamodb", "message": "snapshot.taken", "label": "after", "idem_items": 6, "ticket_items": 6, "decision_lines": 6}
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │  State comparison: BEFORE vs AFTER replay                   │
+  ├───────────────────────────┬────────┬────────┬───────────────┤
+  │  Metric                   │ BEFORE │  AFTER │ Verdict       │
+  ├───────────────────────────┼────────┼────────┼───────────────┤
+  │  idem_items                 │      6 │      6 │ UNCHANGED     │
+  │  ticket_items               │      6 │      6 │ UNCHANGED     │
+  │  decision_lines             │      6 │      6 │ UNCHANGED     │
+  └───────────────────────────┴────────┴────────┴───────────────┘
+
+  Verdict: UNCHANGED — R5 SATISFIED ✓
+{"ts": "2026-12-07T18:21:27.093+00:00", "level": "INFO", "service": "accelya-m10-replay", "correlation_id": "ganesh-d10-001", "boundary": "local", "message": "replay.finished", "verdict": "UNCHANGED", "events_replayed": 6}
+
+Add to trace note §3:
+  Before: idem=6 tickets=6 decisions=6
+  After:  idem=6 tickets=6 decisions=6
+  Verdict: UNCHANGED
+  Replay correlation prefix: ganesh-d10-001-replay
+
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$
+
+
+
+
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$ python3 day10/capstone/collect_artifacts.py --run $L-d10-001
+
+Collecting artifacts for run 'ganesh-d10-001' → C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\capstone\artifacts\ganesh-d10-001
+  Output directory: C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\capstone\artifacts\ganesh-d10-001
+  Tasks to run: 11
+
+
+  [01 trace-full] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day9\scripts\insights.py trace 30 --run ganesh-d10-001
+         → 01_trace_full.txt  [OK]  7836 chars
+             timestamp=18:03:45  log=/aws/lambda/m4 processor  level=INFO  message=file.received  correlation_id=ganesh-d10-001-batch
+             timestamp=18:03:45  log=/aws/lambda/m4 processor  level=INFO  message=zone.written  correlation_id=ganesh-d10-001-batch
+             timestamp=18:03:45  log=/aws/lambda/m4 processor  level=INFO  message=zone.written  correlation_id=ganesh-d10-001-batch
+             timestamp=18:03:45  log=/aws/lambda/m4 processor  level=INFO  message=file.processed  correlation_id=ganesh-d10-001-batch
+             timestamp=18:04:17  log=/ecs/m5 enrich  level=INFO  message=job.started  correlation_id=ganesh-d10-001-job
+             timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+             timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+             timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+             timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+             timestamp=18:04:18  log=/ecs/m5 enrich  level=INFO  message=file.read  correlation_id=ganesh-d10-001-job
+           ... (65 lines total)
+
+  [02 trace-pnr] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day9\scripts\insights.py trace 30 --run ganesh-d10-001-WK3DEG
+         → 02_trace_pnr_WK3DEG.txt  [OK]  450 chars
+             timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=ganesh-d10-001-WK3DEG
+             timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=inference.scored  correlation_id=ganesh-d10-001-WK3DEG
+             timestamp=18:05:07  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=ganesh-d10-001-WK3DEG
+           3 row(s); scanned 13 log lines in 3 group(s), last 30 min
+
+  [03 Q11 all_decided] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\scripts\athena10.py C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\capstone\sql\11_all_decided.sql --run ganesh-d10-001
+         → 03_q11_all_decided.txt  [OK]  1371 chars
+             event_id               pnr     ticket_number   decision_count  decision       refund_rule_id  status
+             evt-ganesh-d10-001-01  WK3DEG  098-7700000001  1               APPROVE        R-BUSINESS      OK
+             evt-ganesh-d10-001-01  WK3DEG  098-7700000001  1               APPROVE        R-BUSINESS      OK
+             evt-ganesh-d10-001-02  LBPZKB  098-7700000016  1               MANUAL_REVIEW  R-UNKNOWN       OK
+             evt-ganesh-d10-001-02  LBPZKB  098-7700000016  1               MANUAL_REVIEW  R-UNKNOWN       OK
+             evt-ganesh-d10-001-03  QCJU4K  098-7700000003  1               APPROVE        R-FLEX          OK
+             evt-ganesh-d10-001-03  QCJU4K  098-7700000003  1               APPROVE        R-FLEX          OK
+             evt-ganesh-d10-001-04  V6U2YB  098-7700000008  1               APPROVE        R-FLEX          OK
+             evt-ganesh-d10-001-04  V6U2YB  098-7700000008  1               APPROVE        R-FLEX          OK
+             evt-ganesh-d10-001-05  MSUAK4  098-7700000011  1               APPROVE        R-SAVER         OK
+           ... (14 lines total)
+
+  [04 Q12 over_refunds] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\scripts\athena10.py C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\capstone\sql\12_over_refunds.sql --run ganesh-d10-001
+         → 04_q12_over_refunds.txt  [OK]  177 chars
+             event_id  pnr  ticket_number  refund_amount  original_fare  currency  decision  refund_rule_id
+           SUCCEEDED  rows=0  scanned=13524 bytes  id=cff6134e-0130-4677-a0b7-94f8203ff095
+
+  [05 Q13 settlement_pnr] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\scripts\athena10.py C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\capstone\sql\13_settlement_pnr.sql --run ganesh-d10-001
+         → 05_q13_settlement_pnr.txt  [OK]  1069 chars
+             pnr     ticket_number   airline_code  fare_class  fare_issued  decision  refund_rule_id  approved_refund  projected_net_settlement  currency  correlation_id
+             9X6UEH  098-7700000006  AI            V           3745.99      REJECT    R-NOSHOW        0.00             3745.99                   INR       ganesh-d10-001-9X6UEH
+             MSUAK4  098-7700000011  AI            L           3528.00      APPROVE   R-SAVER         2646.00          882.00                    INR       ganesh-d10-001-MSUAK4
+             QCJU4K  098-7700000003  AI            M           6961.00      APPROVE   R-FLEX          6961.00          0.00                      INR       ganesh-d10-001-QCJU4K
+             V6U2YB  098-7700000008  AI            B           5918.99      APPROVE   R-FLEX          5918.99          0.00                      INR       ganesh-d10-001-V6U2YB
+             WK3DEG  098-7700000001  AI            D           44070.00     APPROVE   R-BUSINESS      44070.00         0.00                      INR       ganesh-d10-001-WK3DEG
+           SUCCEEDED  rows=5  scanned=21100 bytes  id=33c87fca-93ab-48f9-94a5-cfc9df61db31
+
+  [06 Q14 settlement_total] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\scripts\athena10.py C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\capstone\sql\14_settlement_total.sql --run ganesh-d10-001
+         → 06_q14_settlement_total.txt  [OK]  361 chars
+             currency  tickets_in_run  total_fare_issued  total_approved_refund  projected_net_settlement  open_reviews_count  approved_count  rejected_count
+             INR       5               64223.98           59595.99               4627.99                   0                   4               1
+           SUCCEEDED  rows=1  scanned=13994 bytes  id=6b3c484e-190c-4b7b-9b69-3420082afab0
+
+  [07 Q15 open_reviews] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\scripts\athena10.py C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\capstone\sql\15_open_reviews.sql --run ganesh-d10-001
+         → 07_q15_open_reviews.txt  [OK]  207 chars
+             pnr  ticket_number  decision  refund_rule_id  refund_amount  currency  original_fare  correlation_id  cancellation_timestamp
+           SUCCEEDED  rows=0  scanned=13524 bytes  id=74803f8f-64dc-43fd-9137-8f83d617b3f6
+
+  [DLQ count] Running: bash C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day9\scripts\queues.sh
+         → 08_dlq_counts.txt  [EXIT 127]  137 chars
+
+           --- stderr ---
+           /bin/bash: C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day9\scripts\queues.sh: No such file or directory
+
+  [08 alarms] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day9\scripts\alarms.py
+         → 08_alarms.txt  [OK]  233 chars
+             OK                since 17:44:24Z  accelya-m8-ganesh-dlq-not-empty
+             OK                since 17:44:52Z  accelya-m8-ganesh-oldest-message-age
+             OK                since 17:45:12Z  accelya-m8-ganesh-queue-depth
+           3 alarm(s), 0 in ALARM
+
+  [09 inbox HITL] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day8\scripts\inbox.py
+         → 09_inbox.txt  [EXIT 2]  395 chars
+           Read (and remove) what reached an inbox queue: the MANUAL_REVIEW notifications, or the ops alerts.
+
+               python3 day8/scripts/inbox.py $INBOX     # reviewer view (H1): decision, rule, event_id, correlation_id, masked PNR
+               python3 day8/scripts/inbox.py $OPS       # on-call view: alarm name, new state, reason
+           Messages are deleted once printed, so a second read shows only what arrived since.
+
+
+  [10 determinism] Running: C:\Users\Ganesh.Suryawanshi\AppData\Local\Programs\Python\Python313\python3.exe C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\tests\run_tests.py
+         → 10_determinism.txt  [EXIT 1]  247 chars
+             FAIL  determinism 0/3  cannot import the decider: ModuleNotFoundError: No module named 'fastjsonschema'
+                   run bash day9/scripts/deploy_estate.sh <your-id> first: it puts the reviewed decider in day8/
+           Day 10: determinism 0/3  ->  NOT READY
+
+╔══════════════════════════════════════════════════════════════════╗
+║  Artifact collection complete                                    ║
+╠══════════════════════════════════════════════════════════════════╣
+║  Run ID   : ganesh-d10-001                                      ║
+║  Directory: ic-dev-nov26\day10\capstone\artifacts\ganesh-d10-001║
+║  Files OK : 8/11                                                 ║
+╚══════════════════════════════════════════════════════════════════╝
+
+Files written:
+  ✓  01_trace_full.txt  [OK]
+  ✓  02_trace_pnr_WK3DEG.txt  [OK]
+  ✓  03_q11_all_decided.txt  [OK]
+  ✓  04_q12_over_refunds.txt  [OK]
+  ✓  05_q13_settlement_pnr.txt  [OK]
+  ✓  06_q14_settlement_total.txt  [OK]
+  ✓  07_q15_open_reviews.txt  [OK]
+  ✗  08_dlq_counts.txt  [FAILED]
+  ✓  08_alarms.txt  [OK]
+  ✗  09_inbox.txt  [FAILED]
+  ✗  10_determinism.txt  [FAILED]
+
+  To view: ls C:\AI-AWS-Training\New folder (2)\accelya-agentic-dev-nov26\day10\capstone\artifacts\ganesh-d10-001/
+  To add to git: git add day10/capstone/artifacts/ganesh-d10-001/
+(.venv)
+ganesh.suryawanshi@FCE12274 UCRT64 /c/AI-AWS-Training/New folder (2)/accelya-agentic-dev-nov26 (day10-ganesh)
+$
+
+
+

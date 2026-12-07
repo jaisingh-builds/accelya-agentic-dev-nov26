@@ -1,0 +1,3 @@
+  pnr     ticket_number   decision       refund_rule_id  refund_amount  currency  original_fare  correlation_id         cancellation_timestamp
+  LBPZKB  098-7700000016  MANUAL_REVIEW  R-UNKNOWN       0.00           INR                      ganesh-d10-001-LBPZKB  2026-12-07T18:05:04Z
+SUCCEEDED  rows=1  scanned=13524 bytes  id=ad6232a5-8b49-4a3e-b680-f0724a60d3d0

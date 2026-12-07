@@ -82,12 +82,12 @@ Resources:
                 Action: sqs:SendMessage
                 Resource: !GetAtt ProcessorDLQ.Arn
 
-  # Lab 4: retention is a deliberate setting. As shipped, this log group keeps logs FOREVER
-  # ("Never Expire"). Add RetentionInDays, redeploy and prove it with describe-log-groups.
+  # Retention is a deliberate setting, not "Never Expire".
   ProcessorLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub '/aws/lambda/accelya-m4-${LearnerId}-processor'
+      RetentionInDays: 14
 
   ProcessorFunction:
     Type: AWS::Serverless::Function

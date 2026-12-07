@@ -1,0 +1,2 @@
+  event_id  pnr  ticket_number  refund_amount  original_fare  currency  decision  refund_rule_id
+SUCCEEDED  rows=0  scanned=13524 bytes  id=cff6134e-0130-4677-a0b7-94f8203ff095

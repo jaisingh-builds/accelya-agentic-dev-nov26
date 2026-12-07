@@ -1,0 +1,18 @@
+{
+  "run_id": "ganesh-d10-001",
+  "ts": "2026-12-07T18:22:11.007396+00:00",
+  "files": {
+    "01_trace_full.txt": "OK",
+    "02_trace_pnr_WK3DEG.txt": "OK",
+    "03_q11_all_decided.txt": "OK",
+    "04_q12_over_refunds.txt": "OK",
+    "05_q13_settlement_pnr.txt": "OK",
+    "06_q14_settlement_total.txt": "OK",
+    "07_q15_open_reviews.txt": "OK",
+    "08_dlq_counts.txt": "FAILED",
+    "08_alarms.txt": "OK",
+    "09_inbox.txt": "FAILED",
+    "10_determinism.txt": "FAILED"
+  },
+  "pnr_traced": "WK3DEG"
+}

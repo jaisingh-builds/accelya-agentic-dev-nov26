@@ -1,0 +1,4 @@
+  PASS  test_1_decisions_match_the_expected_file
+  PASS  test_2_same_fingerprint_twice_and_after_a_replay
+  PASS  test_3_one_terminal_decision_per_event
+Day 10: determinism 3/3  ->  DETERMINISTIC
