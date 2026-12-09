@@ -1,0 +1,11 @@
+$ python3 day10/scripts/athena10.py day10\capstone\sql\13_settlement.sql --run darshan-d10-001
+  pnr     ticket_number   currency  fare_amount  decision       refund_rule_id  approved_refund  open_refund  projected_net  status
+  5W77ZV  098-7700000005  INR       4499.00      APPROVE        R-SAVER         3374.25          0.00         1124.75        SETTLED_NET
+  6G593V  098-7700000036  INR       8289.50      APPROVE        R-SAVER         6217.13          0.00         2072.37        SETTLED_NET
+  6MBA97  098-7700000096  INR       6104.25      APPROVE        R-FLEX          6104.25          0.00         0.00           SETTLED_NET
+  KT9YF9  098-7700000162  INR       77329.50     MANUAL_REVIEW  R-HIGHVALUE     0.00             77329.50     77329.50       AWAITING_REVIEW
+  PAW4ZM  098-7700000086  INR       12120.99     APPROVE        R-FLEX          12120.99         0.00         0.00           SETTLED_NET
+  YV5FD8  098-7700000074  INR       31984.99     APPROVE        R-BUSINESS      31984.99         0.00         0.00           SETTLED_NET
+SUCCEEDED  rows=6  scanned=1941 bytes  id=a2b90613-3bde-4c9d-8f47-4843a0083f45
+
+[exit 0]

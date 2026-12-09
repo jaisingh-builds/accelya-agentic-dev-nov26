@@ -1,0 +1,6 @@
+$ python3 day10/scripts/athena10.py day10\capstone\sql\14_settlement_totals.sql --run darshan-d10-001
+  currency  tickets  gross_issued  approved_refunds  projected_net  awaiting_review  open_refunds
+  INR       6        140328.23     59801.61          80526.62       1                77329.50
+SUCCEEDED  rows=1  scanned=1819 bytes  id=a03c7ae9-b9a8-40a7-ba99-2d4770317ca1
+
+[exit 0]

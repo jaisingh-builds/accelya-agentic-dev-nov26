@@ -6,6 +6,22 @@ Estate: AI sandbox `992382779076`, us-east-1 · stacks `accelya-m4/m5/m8/m10-dar
 model `refund-risk-v1` · flow: `python3 day10/capstone/capstone_flow.py --run darshan-d10-001` (6 tickets, all 6 steps OK,
 HTTP 200 × 6) · decisions as expected 6/6 (5 × APPROVE, 1 × MANUAL_REVIEW R-HIGHVALUE).
 
+**Evidence packaged in the branch** (for scoring after the sandbox is gone): `day10/capstone/artifacts/darshan-d10-001/`,
+collected live by `python3 day10/capstone/collect_artifacts.py --run darshan-d10-001 --minutes 240`. Each file holds
+the exact command and its output; `MANIFEST.json` records every command's exit code (ALL OK, collected 2026-12-09T12:52:59Z).
+
+| Section / checklist row | Artifact |
+|---|---|
+| Estate and scope (row 1), alarms (row 8) | `01_env.txt`, `02_alarms.txt` |
+| §1 trace: run, the review PNR, a scored PNR (row 6) | `03_trace_run.txt` (64 rows = 52 for the run + 12 for its replay), `04_trace_pnr_KT9YF9.txt`, `05_trace_pnr_6MBA97.txt` |
+| §2 queries 11-15 (rows 4, 5, 11) | `07_q11_reconcile.txt` … `11_q15_open_reviews.txt` (11 is the after-replay view: received 2, 1 decision) |
+| §3 replay (row 2) | `06_trace_replay_111637.txt`, `darshan-d10-001-replay-111637.json` (outcomes + before/after fingerprints) |
+| DLQ dispositions (row 7) | `12_queues_dlq.txt` |
+| MANUAL_REVIEW reached a person (row 11) | `13_review_inbox.txt`: subscription filter `{"decision":["MANUAL_REVIEW"]}`, 6 published, **1 sent to the review inbox at 10:59 UTC**, read (deleted) once by `inbox.py` |
+| Golden + determinism (row 1) | `14_determinism.txt` (3/3), `15_golden_day8.txt` (decide 24/24, risk 23/23, decider 35/35) |
+| Logging contract | `16_decider_logs_contract.txt` (decider, last 240 min: CONFORMANT) |
+| Inputs of the run | `darshan-d10-001.json` (run record), `ticket_issue_AI_2026-12-09_darshan-d10-001.csv` (synthetic tickets) |
+
 ## 1. The trace (CloudWatch only: `insights.py trace`, no S3 or queue console)
 
 One row per hop. Paste the log line's time, log group and message; the correlation_id is the evidence that it is THIS run.

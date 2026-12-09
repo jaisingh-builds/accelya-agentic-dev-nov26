@@ -1,0 +1,6 @@
+$ python3 day8/scripts/lambda_logs.py 240 | python3 day2/scripts/check_logs.py -
+Logging contract v1.3  ·  29 application lines checked
+
+CONFORMANT
+
+[exit 0]

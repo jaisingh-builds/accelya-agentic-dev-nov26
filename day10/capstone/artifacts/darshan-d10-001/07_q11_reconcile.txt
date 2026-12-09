@@ -1,0 +1,11 @@
+$ python3 day10/scripts/athena10.py day10\capstone\sql\11_reconcile.sql --run darshan-d10-001
+  event_id             pnr     ticket_number   received  decision_records  decided_as                 status
+  evt-5W77ZV-0532cf5a  5W77ZV  098-7700000005  2         1                 APPROVE R-SAVER            OK
+  evt-6G593V-0532cf5a  6G593V  098-7700000036  2         1                 APPROVE R-SAVER            OK
+  evt-6MBA97-0532cf5a  6MBA97  098-7700000096  2         1                 APPROVE R-FLEX             OK
+  evt-KT9YF9-0532cf5a  KT9YF9  098-7700000162  2         1                 MANUAL_REVIEW R-HIGHVALUE  OK
+  evt-PAW4ZM-0532cf5a  PAW4ZM  098-7700000086  2         1                 APPROVE R-FLEX             OK
+  evt-YV5FD8-0532cf5a  YV5FD8  098-7700000074  2         1                 APPROVE R-BUSINESS         OK
+SUCCEEDED  rows=6  scanned=3676 bytes  id=4bd02a0c-a206-4a00-9d4a-f1ada0d360b7
+
+[exit 0]

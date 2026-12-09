@@ -1,0 +1,60 @@
+{
+ "run": "darshan-d10-001",
+ "replay_tag": "111637",
+ "correlation_prefix": "darshan-d10-001-rpl-111637-",
+ "sent": 6,
+ "outcomes": {
+  "evt-5W77ZV-0532cf5a": [
+   "refund.duplicate_skipped"
+  ],
+  "evt-6G593V-0532cf5a": [
+   "refund.duplicate_skipped"
+  ],
+  "evt-6MBA97-0532cf5a": [
+   "refund.duplicate_skipped"
+  ],
+  "evt-KT9YF9-0532cf5a": [
+   "refund.duplicate_skipped"
+  ],
+  "evt-PAW4ZM-0532cf5a": [
+   "refund.duplicate_skipped"
+  ],
+  "evt-YV5FD8-0532cf5a": [
+   "refund.duplicate_skipped"
+  ]
+ },
+ "before": {
+  "idempotency": {
+   "count": 6,
+   "sha256": "0244ebae4bf72e38cc692c47357906ef78a149fa4ab310aab3dec1e80903b5e3"
+  },
+  "tickets": {
+   "count": 6,
+   "sha256": "194cbe19f0328de48519cb70397c84bc041a1b1d9c369aa0f949b8744fa1554f"
+  },
+  "decisions": {
+   "count": 1,
+   "sha256": "8ff92197e7ef8f93cdd6cec8deac1d74e3962454acb1f55ea51bf83ddeea77ce"
+  }
+ },
+ "after": {
+  "idempotency": {
+   "count": 6,
+   "sha256": "0244ebae4bf72e38cc692c47357906ef78a149fa4ab310aab3dec1e80903b5e3"
+  },
+  "tickets": {
+   "count": 6,
+   "sha256": "194cbe19f0328de48519cb70397c84bc041a1b1d9c369aa0f949b8744fa1554f"
+  },
+  "decisions": {
+   "count": 1,
+   "sha256": "8ff92197e7ef8f93cdd6cec8deac1d74e3962454acb1f55ea51bf83ddeea77ce"
+  }
+ },
+ "identical": {
+  "idempotency": true,
+  "tickets": true,
+  "decisions": true
+ },
+ "verdict": "UNCHANGED"
+}

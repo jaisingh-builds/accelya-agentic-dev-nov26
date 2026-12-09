@@ -1,0 +1,7 @@
+$ python3 day9/scripts/alarms.py
+  OK                since 10:49:40Z  accelya-m8-darshan-dlq-not-empty
+  OK                since 10:50:19Z  accelya-m8-darshan-oldest-message-age
+  OK                since 10:50:34Z  accelya-m8-darshan-queue-depth
+3 alarm(s), 0 in ALARM
+
+[exit 0]

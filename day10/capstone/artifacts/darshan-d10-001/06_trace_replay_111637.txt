@@ -1,0 +1,16 @@
+$ python3 day9/scripts/insights.py trace 240 --run darshan-d10-001-rpl-111637
+  timestamp=11:16:42  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=darshan-d10-001-rpl-111637-5W77ZV
+  timestamp=11:16:42  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=darshan-d10-001-rpl-111637-5W77ZV
+  timestamp=11:16:42  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=darshan-d10-001-rpl-111637-PAW4ZM
+  timestamp=11:16:42  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=darshan-d10-001-rpl-111637-PAW4ZM
+  timestamp=11:16:42  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=darshan-d10-001-rpl-111637-6G593V
+  timestamp=11:16:42  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=darshan-d10-001-rpl-111637-YV5FD8
+  timestamp=11:16:42  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=darshan-d10-001-rpl-111637-YV5FD8
+  timestamp=11:16:42  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=darshan-d10-001-rpl-111637-6G593V
+  timestamp=11:16:43  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=darshan-d10-001-rpl-111637-6MBA97
+  timestamp=11:16:43  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=darshan-d10-001-rpl-111637-6MBA97
+  timestamp=11:16:43  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=darshan-d10-001-rpl-111637-KT9YF9
+  timestamp=11:16:43  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=darshan-d10-001-rpl-111637-KT9YF9
+12 row(s); scanned 34 log lines in 3 group(s), last 240 min
+
+[exit 0]

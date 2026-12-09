@@ -1,0 +1,8 @@
+$ python3 -c <inline: review-inbox evidence, see collect_artifacts.py INBOX_EVIDENCE> 240
+subscription  accelya-m8-darshan-refund-notifications -> accelya-m8-darshan-review-inbox  filter {"decision":["MANUAL_REVIEW"]}
+NumberOfMessagesPublished  accelya-m8-darshan-refund-notifications        6 in the last 240 min  (UTC 5-min buckets: [('10:59', 6)])
+NumberOfMessagesSent       accelya-m8-darshan-review-inbox                1 in the last 240 min  (UTC 5-min buckets: [('10:59', 1)])
+NumberOfMessagesDeleted    accelya-m8-darshan-review-inbox                1 in the last 240 min  (UTC 5-min buckets: [('12:39', 1)])
+now on accelya-m8-darshan-review-inbox: 0 visible  (inbox.py deletes what it prints)
+
+[exit 0]

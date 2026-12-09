@@ -1,0 +1,7 @@
+$ bash day9/scripts/queues.sh
+  accelya-m8-darshan-refund-events.fifo            visible 0    in flight 0
+  accelya-m8-darshan-refund-events-dlq.fifo        visible 0    in flight 0
+  accelya-m4-darshan-processor-dlq                 visible 0    in flight 0
+In flight > 0: a held record becomes visible again after the 180 s visibility timeout and is retried.
+
+[exit 0]

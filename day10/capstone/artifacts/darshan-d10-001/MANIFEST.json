@@ -1,0 +1,85 @@
+{
+ "run_id": "darshan-d10-001",
+ "collected_at": "2026-12-09T12:52:59Z",
+ "git_commit": "aaf0d53",
+ "pnr_traced": "KT9YF9",
+ "files": {
+  "01_env.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "02_alarms.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "03_trace_run.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "04_trace_pnr_KT9YF9.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "05_trace_pnr_6MBA97.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "06_trace_replay_111637.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "07_q11_reconcile.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "08_q12_over_refund.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "09_q13_settlement.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "10_q14_settlement_totals.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "11_q15_open_reviews.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "12_queues_dlq.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "13_review_inbox.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "14_determinism.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "15_golden_day8.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "16_decider_logs_contract.txt": {
+   "status": "OK",
+   "exit": 0
+  },
+  "darshan-d10-001.json": {
+   "status": "COPIED",
+   "from": "day10/runs/darshan-d10-001.json"
+  },
+  "darshan-d10-001-replay-111637.json": {
+   "status": "COPIED",
+   "from": "day10/runs/darshan-d10-001-replay-111637.json"
+  },
+  "ticket_issue_AI_2026-12-09_darshan-d10-001.csv": {
+   "status": "COPIED",
+   "from": "day10/runs/ticket_issue_AI_2026-12-09_darshan-d10-001.csv"
+  }
+ },
+ "summary": "ALL OK"
+}

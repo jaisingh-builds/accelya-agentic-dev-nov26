@@ -1,0 +1,9 @@
+$ bash -c source day10/scripts/env.sh "$L"
+profile=accelya  region=us-east-1  L=darshan
+batch:     accelya-m4-darshan  FN4=accelya-m4-darshan-processor  B4=accelya-m4-darshan-992382779076
+container: accelya-m5-darshan  CL5=accelya-m5-darshan  TD5=accelya-m5-darshan-enrich  SUBNET5=subnet-0ceff23e5ed6daebb
+events:    accelya-m8-darshan  API=https://05pu04y12l.execute-api.us-east-1.amazonaws.com/v1/cancellations  FN=accelya-m8-darshan-refund-decider  EP=accelya-m8-darshan-refund-risk  MV=refund-risk-v1
+ops:       accelya-m9-darshan  DASH=accelya-m9-darshan  OPS=…/accelya-m8-darshan-ops-inbox
+capstone:  accelya-m10-darshan  DB10=accelya_m10_darshan  WG10=accelya-m10-darshan
+
+[exit 0]

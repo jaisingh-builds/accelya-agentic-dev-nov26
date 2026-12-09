@@ -1,0 +1,5 @@
+$ python3 day10/scripts/athena10.py day10\capstone\sql\12_over_refund.sql --run darshan-d10-001
+  event_id  decision_id  ticket_number  decision  refund_rule_id  refund_amount  fare_amount  refund_currency  fare_currency  problem
+SUCCEEDED  rows=0  scanned=1819 bytes  id=58b6d009-04fb-4841-a40e-859ed6c08669
+
+[exit 0]

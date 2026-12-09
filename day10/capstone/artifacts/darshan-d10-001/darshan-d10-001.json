@@ -1,0 +1,73 @@
+{
+ "run": "darshan-d10-001",
+ "file": "ticket_issue_AI_2026-12-09_darshan-d10-001.csv",
+ "business_date": "2026-12-09",
+ "tickets": [
+  {
+   "story": "flex",
+   "pnr": "6MBA97",
+   "ticket_number": "098-7700000096",
+   "event_id": "evt-6MBA97-0532cf5a",
+   "correlation_id": "darshan-d10-001-6MBA97",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-FLEX",
+   "model_score_expected": 0.007,
+   "http": 200
+  },
+  {
+   "story": "flex",
+   "pnr": "PAW4ZM",
+   "ticket_number": "098-7700000086",
+   "event_id": "evt-PAW4ZM-0532cf5a",
+   "correlation_id": "darshan-d10-001-PAW4ZM",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-FLEX",
+   "model_score_expected": 0.008,
+   "http": 200
+  },
+  {
+   "story": "saver",
+   "pnr": "5W77ZV",
+   "ticket_number": "098-7700000005",
+   "event_id": "evt-5W77ZV-0532cf5a",
+   "correlation_id": "darshan-d10-001-5W77ZV",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-SAVER",
+   "model_score_expected": 0.002,
+   "http": 200
+  },
+  {
+   "story": "saver",
+   "pnr": "6G593V",
+   "ticket_number": "098-7700000036",
+   "event_id": "evt-6G593V-0532cf5a",
+   "correlation_id": "darshan-d10-001-6G593V",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-SAVER",
+   "model_score_expected": 0.005,
+   "http": 200
+  },
+  {
+   "story": "business",
+   "pnr": "YV5FD8",
+   "ticket_number": "098-7700000074",
+   "event_id": "evt-YV5FD8-0532cf5a",
+   "correlation_id": "darshan-d10-001-YV5FD8",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-BUSINESS",
+   "model_score_expected": 0.032,
+   "http": 200
+  },
+  {
+   "story": "highvalue",
+   "pnr": "KT9YF9",
+   "ticket_number": "098-7700000162",
+   "event_id": "evt-KT9YF9-0532cf5a",
+   "correlation_id": "darshan-d10-001-KT9YF9",
+   "expect_decision": "MANUAL_REVIEW",
+   "expect_rule": "R-HIGHVALUE",
+   "model_score_expected": null,
+   "http": 200
+  }
+ ]
+}

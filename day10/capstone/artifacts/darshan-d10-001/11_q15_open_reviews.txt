@@ -1,0 +1,6 @@
+$ python3 day10/scripts/athena10.py day10\capstone\sql\15_open_reviews.sql --run darshan-d10-001
+  event_id             pnr     ticket_number   refund_rule_id  open_refund  correlation_id          cancellation_timestamp
+  evt-KT9YF9-0532cf5a  KT9YF9  098-7700000162  R-HIGHVALUE     77329.50     darshan-d10-001-KT9YF9  2026-12-09T11:02:09Z
+SUCCEEDED  rows=1  scanned=650 bytes  id=d1cb0265-6539-429e-8985-60da8b14eb45
+
+[exit 0]

@@ -1,0 +1,6 @@
+$ python3 day9/scripts/insights.py trace 240 --run darshan-d10-001-KT9YF9
+  timestamp=11:03:36  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=darshan-d10-001-KT9YF9
+  timestamp=11:03:36  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=darshan-d10-001-KT9YF9
+2 row(s); scanned 24 log lines in 3 group(s), last 240 min
+
+[exit 0]
