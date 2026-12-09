@@ -30,7 +30,7 @@ joins it to the decision. Not worth it: keep the logs file-level, join per ticke
 
 | Query | Result | Healthy? (why) |
 |---|---|---|
-| 11 reconcile by ID: rows, statuses (all OK? any MISSING / EXTRA / OVERLAP, which IDs) | 6 rows, 6 OK (1 delivery, 1 decision each); 0 MISSING / EXTRA / OVERLAP | Yes: every event ID sent is archived and decided exactly once, matched by ID |
+| 11 reconcile by ID: rows, statuses (all OK? any MISSING / EXTRA / OVERLAP, which IDs) | 6 rows, 6 OK (1 delivery, 1 decision each); 0 MISSING / EXTRA / OVERLAP | Yes: every event ID sent is archived and decided exactly once, matched by ID. Nothing to explain: `queues.sh` shows refund-events, its DLQ and the m4 processor DLQ all at 0 visible / 0 in flight |
 | 12 over-refund (expect 0 rows) | 0 rows | Yes: no refund above the curated fare, no currency mismatch, every decision has an issued ticket |
 | 13 projected settlement: your PNR's row (fare, decision, refund, projected net) | BBCJCE 098-7700000114 J DEL-BLR, settles 2026-12-18, INR 79923.25, MANUAL_REVIEW R-HIGHVALUE, approved 0.00, open 79923.25, net 79923.25 | Yes: the review is not deducted until a human decides |
 | 14 settlement totals: gross, refunds, net, awaiting review | INR: 6 tickets, gross 112979.50, approved refunds 30154.94, net 82824.56, 1 review open (79923.25), 0 not cancelled | Yes: gross - refunds = net (112979.50 - 30154.94 = 82824.56) |
