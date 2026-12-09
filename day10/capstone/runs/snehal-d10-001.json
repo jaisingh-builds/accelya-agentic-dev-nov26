@@ -1,0 +1,48 @@
+{
+ "run": "snehal-d10-001",
+ "file": "ticket_issue_AI_2026-12-09_snehal-d10-001.csv",
+ "events": [
+  {
+   "story": "highvalue",
+   "event_id": "evt-6DP5J9-d10",
+   "pnr": "6DP5J9",
+   "ticket_number": "098-7700000238",
+   "http": 200
+  },
+  {
+   "story": "flex",
+   "event_id": "evt-AFSFK3-d10",
+   "pnr": "AFSFK3",
+   "ticket_number": "098-7700000040",
+   "http": 200
+  },
+  {
+   "story": "flex",
+   "event_id": "evt-373FLL-d10",
+   "pnr": "373FLL",
+   "ticket_number": "098-7700000021",
+   "http": 200
+  },
+  {
+   "story": "flex",
+   "event_id": "evt-CNM3LT-d10",
+   "pnr": "CNM3LT",
+   "ticket_number": "098-7700000100",
+   "http": 200
+  },
+  {
+   "story": "saver",
+   "event_id": "evt-ZBBCXG-d10",
+   "pnr": "ZBBCXG",
+   "ticket_number": "098-7700000145",
+   "http": 200
+  },
+  {
+   "story": "saver",
+   "event_id": "evt-ALW79U-d10",
+   "pnr": "ALW79U",
+   "ticket_number": "098-7700000144",
+   "http": 200
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "run": "snehal-d10-001",
+ "events_replayed": 6,
+ "outcomes": {
+  "refund.duplicate_skipped": 6
+ },
+ "before": {
+  "idempotency": {
+   "count": 6,
+   "sha256": "c1d1a4554c70230d"
+  },
+  "tickets": {
+   "count": 6,
+   "sha256": "23425a7e12c69d73"
+  },
+  "decisions": {
+   "count": 6,
+   "sha256": "b4e0b16867a93e4e"
+  }
+ },
+ "after": {
+  "idempotency": {
+   "count": 6,
+   "sha256": "c1d1a4554c70230d"
+  },
+  "tickets": {
+   "count": 6,
+   "sha256": "23425a7e12c69d73"
+  },
+  "decisions": {
+   "count": 6,
+   "sha256": "b4e0b16867a93e4e"
+  }
+ },
+ "verdict": "UNCHANGED"
+}
