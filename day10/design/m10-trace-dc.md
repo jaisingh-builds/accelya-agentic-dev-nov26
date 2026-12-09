@@ -44,7 +44,7 @@ joins it to the decision. Not worth it: keep the logs file-level, join per ticke
 |---|---|---|
 | Before: idempotency / tickets / decisions (your fingerprint) | idempotency 6 `be6be13c873ca04a` · tickets 6 `92d9ad31fa5e6328` · decisions 6 `8685b5fa54d2a3e6` | idempotency 6 `be6be13c873ca04a` · tickets 6 `92d9ad31fa5e6328` · decisions 6 `8685b5fa54d2a3e6` |
 | Your replay: events sent | – | 6 (from the archive, MessageGroupId = PNR, new dedup id) |
-| Outcomes of THIS replay in the decider log (all of them) | – | 6/6 `refund.duplicate_skipped` |
+| Outcomes of THIS replay in the decider log (all of them) | – | 6/6 `refund.duplicate_skipped` at 07:52:09 (`insights.py trace 120 --run dc-d10-001-replay-075207`: 12 lines = 6 `batch.archived` + 6 `refund.duplicate_skipped`, no `refund.decided`) |
 | Your reconciliation query: every event ID OK | 6 OK (1 delivery each) | 6 OK (2 deliveries, still 1 decision each) |
 | After vs before: verdict | – | UNCHANGED (fingerprints identical, all duplicate_skipped) |
 | `day10/tests/run_tests.py`: determinism | 3/3 DETERMINISTIC | 3/3 DETERMINISTIC |
