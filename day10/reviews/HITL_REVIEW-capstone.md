@@ -113,3 +113,29 @@ production-shaped yet. C1 is the one to fix before anyone re-runs the flow.*
 - **Scalability 3 = tested at 10× scale:** a 60-ticket run, reconciled and replayed.
 
 Those two would take each artefact to 12-13/15 = PASS. They're Lab-time extensions; the data-corruption risk (C1) is closed.
+
+---
+
+## Iteration 3: checked against REFERENCE_ARCHITECTURE.md and service-boundary-6q.md (2026-12-09)
+
+**This review missed a real bug in iteration 1:** 11's OVERLAP counted `DISTINCT decision_id`, but
+`decision_id = event_id` (§6 step 5g), so it was always 1 and OVERLAP could never fire. Checking against the
+reference, not just against the lab text, found it.
+
+| Finding | Reference | Fix | Verified |
+|---|---|---|---|
+| O1 OVERLAP could never fire | §9.3, step 5g | count distinct `(decision, refund_rule_id, refund_amount)` per event_id | 6 OK after 3 deliveries each (duplicates identical by design) |
+| O2 over-refund checked per decision only | hop 8: approved **sum** per ticket <= fare | + `APPROVED_SUM_ABOVE_FARE` (sum of DISTINCT approvals per ticket) and `CURRENCY_MISMATCH` | 0 rows |
+| O3 open reviews included closed ones, no age | H2: REVIEW > 24 h, listed until closed | latest decision per ticket = MANUAL_REVIEW; `age_hours`, `over_sla` | BBCJCE, 0 h, false |
+| O4 settlement not per date | hop 8: per business_date + currency, APPROVE | 14 per settlement_date + currency; new 16 = refunds per business_date | 16 = 30154.94 = 14's refunds |
+| O5 replay order / dedup id | hop 10: sort `(pnr, cancellation_timestamp, event_id)`, dedup `rp-<run_id>-<event_id>` | both, as the reference says | replay `dc-d10-001-replay-083523`: sent in PNR order, 6/6 duplicate_skipped, UNCHANGED |
+| O6 Firehose at-least-once | hop 6: count DISTINCT event_id | DISTINCT in 12, 15, 16 | – |
+
+Six-question answers for the new hops: `day10/design/m10-boundaries-dc.md`. Its findings that are not code in these
+artefacts went to the backlog: no dedicated roles (#10), the batch -> job id isn't propagated (#11), API 200 vs 202 (#12),
+no queue policy (#3).
+
+Scores after iteration 3 are unchanged (`sql/11-16` 11/15, `replay.py` 10/15, `capstone_flow.py` 10/15). O1-O6 were
+correctness gaps inside "2 = matches spec": the spec is now the reference architecture, not just the lab text.
+Correctness 3 still needs the edge cases TESTED, and O1 shows why: a MISSING/EXTRA/OVERLAP fixture would have caught it
+on day one.

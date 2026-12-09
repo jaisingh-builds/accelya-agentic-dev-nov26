@@ -4,7 +4,9 @@
 -- status:  OK       received, exactly one decision
 --          MISSING  received, no decision (DLQ? still in flight? -> bash day9/scripts/queues.sh)
 --          EXTRA    a decision with no archived event (should be impossible)
---          OVERLAP  more than one decision for one event_id (idempotency broken)
+--          OVERLAP  more than one DIFFERENT decision for one event_id (idempotency broken; REFERENCE_ARCHITECTURE §9.3)
+-- decision_id = event_id (§6 step 5g) and Firehose is at-least-once (hop 6), so counting decision_id or rows can't
+-- see an overlap: a duplicate line is identical by design. "Different" = a distinct (decision, rule, amount).
 -- Window: the last 14 days of ingest_dt partitions (partition projection prunes the rest), so the scan is bounded by
 -- the window, not by the history. Reconciling a run older than 14 days: widen INTERVAL in both CTEs.
 WITH received AS (
@@ -18,7 +20,7 @@ WITH received AS (
 ),
 decided AS (
   SELECT event_id, pnr,
-         count(DISTINCT decision_id)             AS decisions,
+         count(DISTINCT decision || '|' || refund_rule_id || '|' || refund_amount) AS decisions,
          array_join(array_agg(DISTINCT decision || ' ' || refund_rule_id), ', ') AS outcome
   FROM decisions
   WHERE correlation_id LIKE '{run}-%'

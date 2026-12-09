@@ -34,7 +34,12 @@ joins it to the decision. Not worth it: keep the logs file-level, join per ticke
 | 12 over-refund (expect 0 rows) | 0 rows | Yes: no refund above the curated fare, no currency mismatch, every decision has an issued ticket |
 | 13 projected settlement: your PNR's row (fare, decision, refund, projected net) | BBCJCE 098-7700000114 J DEL-BLR, settles 2026-12-18, INR 79923.25, MANUAL_REVIEW R-HIGHVALUE, approved 0.00, open 79923.25, net 79923.25 | Yes: the review is not deducted until a human decides |
 | 14 settlement totals: gross, refunds, net, awaiting review | INR: 6 tickets, gross 112979.50, approved refunds 30154.94, net 82824.56, 1 review open (79923.25), 0 not cancelled | Yes: gross - refunds = net (112979.50 - 30154.94 = 82824.56) |
-| 15 open reviews | 1: evt-dc-d10-001-BBCJCE, R-HIGHVALUE, INR 79923.25, model refund-risk-v1 | Yes: the one high-value ticket chosen to produce a review |
+| 15 open reviews | 1: evt-dc-d10-001-BBCJCE, R-HIGHVALUE, INR 79923.25, model refund-risk-v1, age 0 h, over_sla false | Yes: the one high-value ticket chosen to produce a review; "open" = latest decision is MANUAL_REVIEW (H2), within the 24 h SLA |
+| 16 refunds by business_date (REFERENCE_ARCHITECTURE hop 8) | 2026-12-09 INR: 5 approved, 30154.94 | Yes: equals 14's approved_refunds |
+
+After the REFERENCE_ARCHITECTURE check (iteration 3): 11's OVERLAP now compares distinct (decision, rule, amount),
+because `decision_id = event_id` made the old count always 1; 12 also checks the SUM of approvals per ticket; 14 groups by
+settlement_date too. Re-run after two replays: 11 = 6 OK with 3 deliveries each; 12 = 0 rows; 14 = 2026-12-18 INR net 82824.56.
 
 ## 3. Replay (Lab 3)
 
@@ -58,6 +63,8 @@ against empty state give the same decisions and fingerprint every time.
 **What would NOT survive a replay** (one thing, and where the reference architecture deals with it): a replay after the
 idempotency record is gone (expired or a rebuilt table) re-decides with TODAY's rules, reference data and model, so
 the decision (and a second notification to payments/review) can differ from the original. The reference
-architecture's answer is the idempotency check (5b) plus the `pins` on every decision record (rules_sha256,
-ref_data_sha256, code_version, model_version): a re-decision is detectable, and the archive + pins are what you
-replay against to rebuild the original.
+architecture deals with it in three places: the idempotency TTL is 90 days and the recovery replay window is capped
+at 90 days, the same horizon (REFERENCE_ARCHITECTURE hop 5 settings and hop 10); every decision record carries its
+`pins` (rules_sha256, ref_data_sha256, code_version, model_version), so a re-decision is detectable; and old events
+are never re-driven through the money path to correct them: Athena findings become NEW `refund_correction` events
+(hop 10 correction mode). My `replay.py` doesn't yet refuse a window older than 90 days (backlog #6).

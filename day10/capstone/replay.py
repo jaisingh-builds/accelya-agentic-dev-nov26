@@ -10,8 +10,9 @@
   2 before    fingerprint of THIS run's downstream state only: its event_ids in $IDEM, its ticket_numbers in
               $TICKETS, its decision records under decisions/ (run date, next day, today) - count + sha256 of the
               canonical, sorted content. Other traffic during the replay can't change it; no full-table scans.
-  3 replay    send each body again to the FIFO queue $Q: MessageGroupId = the PNR (per-PNR order kept), a NEW
-              MessageDeduplicationId (else SQS drops it inside its 5-minute window), correlation_id
+  3 replay    in (pnr, cancellation_timestamp, event_id) order, send each body again to the FIFO queue $Q:
+              MessageGroupId = the PNR (per-PNR order kept), a NEW MessageDeduplicationId rp-<replay run>-<event_id>
+              (REFERENCE_ARCHITECTURE hop 10; else SQS drops it inside its 5-minute window), correlation_id
               <run>-replay-<HHMMSS>-<PNR> (a prefix you can filter on, still under <run>- for the reconciliation)
   4 outcomes  Logs Insights on the decider log group until EVERY replayed event has an outcome
               (expect refund.duplicate_skipped for all of them)
@@ -98,7 +99,12 @@ def originals(s3, bucket, run, day):
         prev = found.get(eid)
         if prev is None or int(rec.get("sent_timestamp") or 0) < int(prev.get("sent_timestamp") or 0):
             found[eid] = rec
-    return sorted(found.values(), key=lambda r: (int(r.get("sent_timestamp") or 0), r["message_id"]))
+    # REFERENCE_ARCHITECTURE hop 10: sort by (pnr, cancellation_timestamp, event_id) = business time, the same order
+    # decide() uses for R-STALE, then send sequentially per PNR. Not SQS arrival order.
+    def order(r):
+        ev = json.loads(r["body"])
+        return ev.get("pnr", ""), ev.get("cancellation_timestamp", ""), ev["event_id"]
+    return sorted(found.values(), key=order)
 
 
 # ---------- 2 + 5: fingerprint of THIS run's downstream state ----------
@@ -130,6 +136,12 @@ def fingerprint(s3, event_ids, tickets, decision_days):
 
 
 # ---------- 3: replay ----------
+def dedup_id(replay_run, event_id):
+    """REFERENCE_ARCHITECTURE hop 10: rp-<run_id>-<event_id>. New per replay run (SQS would drop a repeat inside its
+    5-minute window), readable in the console. SQS allows 128 characters: event_id <= 40, so the run part is capped."""
+    return f"rp-{replay_run[:80]}-{event_id}"
+
+
 def replay(events, prefix):
     sqs, sent = boto3.client("sqs"), []
     for rec in events:
@@ -138,7 +150,7 @@ def replay(events, prefix):
         cid = f"{prefix}-{ev['pnr']}"
         sqs.send_message(QueueUrl=os.environ["Q"], MessageBody=body,
                          MessageGroupId=rec.get("message_group_id") or ev["pnr"],
-                         MessageDeduplicationId=hashlib.sha256(f"{prefix}:{ev['event_id']}".encode()).hexdigest(),
+                         MessageDeduplicationId=dedup_id(prefix, ev["event_id"]),
                          MessageAttributes={"correlation_id": {"DataType": "String", "StringValue": cid}})
         sent.append({"event_id": ev["event_id"], "pnr": ev["pnr"], "ticket_number": ev["ticket_number"],
                      "correlation_id": cid})
