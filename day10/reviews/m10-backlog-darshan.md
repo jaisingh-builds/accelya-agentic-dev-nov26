@@ -2,20 +2,26 @@
 
 Participant: `darshan`
 
-> DRAFT before the review circle. Items 3-9 are self-identified from my own evidence; add the peer-review and trainer
-> items (and re-rank) after 12:35.
+> Sources: my own evidence (self), the peer review by **akhil** (`day10/reviews/m10-review-of-darshan.md` on
+> `day10-akhil`, commit `b1142c5`: 18/24, ready after fixes, fixes F1-F3), and the trainer critique (still to add).
+> Items 10-13 are new from the peer review; items 3, 4 and 9 were already on my list and the peer review confirmed them.
 
 | # | Item | Source (peer review line / trainer / self) | Area | Effort (S/M/L) | Before production? |
 |---|---|---|---|---|---|
 | 1 | Booking events on a queue (search → offer → PNR → ticket issue), replacing the seeded booking | scope | integration | L | Yes |
 | 2 | Remittance matched for capstone tickets (Day 5 settlement_recon), replacing projected settlement | scope | money | M | Yes |
-| 3 | Replace `AWSLambdaBasicExecutionRole` (`logs:CreateLogGroup/CreateLogStream/PutLogEvents` on `Resource: "*"`, `day4/template.yaml:59`) with an inline policy on the function's own log group ARN; same review for `AmazonECSTaskExecutionRolePolicy` in `day5/template.yaml:109` | self (checklist row 9) | security | S | Yes |
-| 4 | Day 9 not on my branch: alarms + runbook lines with thresholds from facts, the cost WATCH lines decided, the dashboard. Today only `alarms.py` (3 OK) is evidence for rows 8 and 10 | self (rows 8, 10) | observability / cost | M | Yes |
+| 3 | Replace `AWSLambdaBasicExecutionRole` (`logs:CreateLogGroup/CreateLogStream/PutLogEvents` on `Resource: "*"`, `day4/template.yaml:59`) with an inline policy on the function's own log group ARN; same review for `AmazonECSTaskExecutionRolePolicy` in `day5/template.yaml:109` | self (row 9) + peer akhil F2 | security | S | Yes |
+| 4 | Day 9 not on my branch: alarms + runbook lines with thresholds from facts, the cost WATCH lines decided, the dashboard. Today only `alarms.py` (3 OK) is evidence for rows 8 and 10 | self (rows 8, 10) + peer akhil F2 | observability / cost | M | Yes |
 | 5 | Replay beyond the 90-day idempotency TTL decides again against today's state and pins: build the `--dry-run` decision-diff replay (writes `diffs/` only, never the queue) with the ORIGINAL pins, human-approved before any re-send (H5) | self (Lab 3 "what would not survive") | idempotency | M | Yes |
 | 6 | Batch-side trace is file- and job-level: log one identifiers-only line per row **only when it is quarantined or flagged** (`record.routed` with pnr, ticket_number, source_line), so a rejected ticket is traceable from CloudWatch without per-row volume for good rows | self (trace "thinnest") | traceability | S | No (after go-live) |
 | 7 | `deploy_estate.sh` races on a fresh account: three parallel `sam deploy --resolve-s3` all try to create `aws-sam-cli-managed-default` (m4, m8 failed `REVIEW_IN_PROGRESS`; a re-run fixed it). Create the artifact bucket stack first, then deploy in parallel; also: the m5 re-run "build FAILED" because `v1` is immutable — skip the build when the tag exists | self (Lab 0) | delivery | S | Yes (CI/CD) |
 | 8 | `day1/scripts/env.sh` forces `AWS_PROFILE=accelya` whenever that profile exists, even with dead keys: fail loudly, or honour an explicit `AWS_PROFILE` already set (I had to work around it with a temporary credentials file) | self | delivery / security | S | Yes |
-| 9 | Reconciliation by correlation_id prefix finds the run's events; events that arrive WITHOUT the expected correlation_id (minted `m8-…`) would be invisible to `11_reconcile`. Add a second key: the run's `event_id` set from the ticket-issue file / run record | self (row 5) | reconciliation | S | Yes |
+| 9 | Reconciliation by correlation_id prefix finds the run's events; events that arrive WITHOUT the expected correlation_id (minted `m8-…`) would be invisible to `11_reconcile`. Add a second key: the run's `event_id` set from the ticket-issue file / run record | self (row 5) + peer akhil F3 | reconciliation | S | Yes |
+| 10 | **`float` in `capstone_flow.py`** (lines 77, 85, 151-152): the ticket picker and the expected-outcome helper compute refund and threshold in float with no ROUND_HALF_UP, so my "Decimal end to end" claim is not true for the test harness. Akhil's example, which I checked: `float('66666.66') * 75 / 100 = 49999.995` (below 50000, expected APPROVE) but Decimal half-up gives `50000.00` (R-HIGHVALUE). The deployed decider and the queries are Decimal and the run's numbers are right, but the harness could predict the wrong outcome at the threshold. Fix: Decimal + quantize before the comparison, float only for the model features, and a boundary test | peer akhil F1 (row 4) | money | S | Yes |
+| 11 | Replay fingerprint for `decisions/` uses S3 key + ETag + size, not a hash of each object's content (Akhil's replay does both rows and content) | peer akhil (row 2) | idempotency | S | No |
+| 12 | Package the Lab 5 cleanup output and the final left-overs check as an artifact, so "nothing left running" is evidence, not a claim | peer akhil F2 (row 10) | cost | S | No |
+| 13 | Unhappy-path evidence on the Day 10 branch: a stale event (R-STALE, ticket unchanged), poison → DLQ → `dlq.observed` trail, model timeout → R-NOMODEL, and reconciliation tests for missing-from-both, conflicting decision copies and a changed payload under the same event_id. Earlier-day evidence is fine if it is committed and pinned | peer akhil F3 (rows 3, 7) | failure paths | M | Yes |
+| 14 | _Trainer critique: to add_ | trainer | | | |
 
 **From workshop to production, the three changes we would make first** (multi-account, CI/CD, SLOs or other):
 1. **Multi-account + CI/CD with the HITL gate built in:** dev / staging / prod accounts; every stack deployed by a
