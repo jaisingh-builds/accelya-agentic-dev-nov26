@@ -6,7 +6,7 @@ WITH issued AS (
   FROM curated_tickets
   WHERE settlement_date >= date_format(current_date - INTERVAL '14' DAY, '%Y-%m-%d')
     AND airline_code = 'AI'
-    AND source_key LIKE '%{run}%'
+    AND source_key LIKE '%\_{run}.csv' ESCAPE '\'   -- exact file suffix: run -001 must not match -0010
 ),
 decided AS (
   SELECT DISTINCT decision_id, ticket_number, decision, CAST(refund_amount AS DECIMAL(12,2)) AS refund_amount
