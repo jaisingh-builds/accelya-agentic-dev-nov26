@@ -31,6 +31,7 @@ import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,6 +49,7 @@ COLUMNS = ["pnr", "ticket_number", "airline_code", "fare_class", "od_pair", "iss
 AGENCY_IATA = "14303456"                                                # one synthetic issuing agency for the run
 FAMILY = {c: fam for fam, classes in RULES["fare_families"].items() for c in classes}
 PCT = {r["id"]: r["refund_pct"] for r in RULES["rules"]}
+CENT = Decimal("0.01")
 MIN_LEAD_DAYS = 5                     # journeys at least this far out: the model scores them as low risk
 MANIFEST_WAIT_S, TASK_WAIT_S = 180, 600
 
@@ -71,25 +73,33 @@ def used_tickets(table):
         kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
 
 
+def refund_amount(b):
+    """The refund the decider computes for a fare-family APPROVE: Decimal, ROUND_HALF_UP to the cent (decide.py)."""
+    pct = Decimal(str(PCT[f"R-{FAMILY[b['fare_class']]}"]))
+    return (Decimal(b["fare_amount"]) * pct / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def high_value_threshold(currency):
+    return Decimal(POLICY["high_value_threshold"][currency])
+
+
 def pick_bookings(run, today, used):
     """6 AI/INR tickets, 6 different PNRs, deterministic for a run id: 2 FLEX, 2 SAVER, 1 BUSINESS below the
     high-value threshold, 1 BUSINESS at or above it (R-HIGHVALUE: the MANUAL_REVIEW to follow)."""
-    threshold = float(POLICY["high_value_threshold"]["INR"])
+    threshold = high_value_threshold("INR")
     soonest = today + timedelta(days=MIN_LEAD_DAYS)
 
     def ok(t, b):
         return (t not in used and b["airline_code"] == "AI" and b["currency"] == "INR" and b["fare_class"] in FAMILY
                 and date.fromisoformat(b["journey_date"]) >= soonest)
 
-    def refund(b):
-        return float(b["fare_amount"]) * PCT[f"R-{FAMILY[b['fare_class']]}"] / 100
-
     wanted = [("flex", lambda b: FAMILY[b["fare_class"]] == "FLEX"),
               ("flex", lambda b: FAMILY[b["fare_class"]] == "FLEX"),
               ("saver", lambda b: FAMILY[b["fare_class"]] == "SAVER"),
               ("saver", lambda b: FAMILY[b["fare_class"]] == "SAVER"),
-              ("business", lambda b: FAMILY[b["fare_class"]] == "BUSINESS" and refund(b) < threshold * 0.8),
-              ("highvalue", lambda b: FAMILY[b["fare_class"]] == "BUSINESS" and refund(b) >= threshold)]
+              ("business", lambda b: FAMILY[b["fare_class"]] == "BUSINESS"
+               and refund_amount(b) < threshold * Decimal("0.8")),
+              ("highvalue", lambda b: FAMILY[b["fare_class"]] == "BUSINESS" and refund_amount(b) >= threshold)]
     seed = hashlib.sha256(run.encode()).hexdigest()
     picked, pnrs = [], set()
     for story, pred in wanted:
@@ -143,24 +153,23 @@ def event_for(t, run, now):
             "cancellation_timestamp": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
-def expected(t, now):
+def expected(b, now):
     """What the rules and the model card say (day8/model/MODEL_CARD.md), so the trace can be checked. The decider
-    asks the real endpoint; this is only the expectation."""
-    b = BOOKINGS[t]
+    asks the real endpoint; this is only the expectation. Money and the high-value check in Decimal, rounded first,
+    exactly as decide.py does; float only for the model features (as risk.features) and the score."""
     fam = FAMILY[b["fare_class"]]
-    refund = float(b["fare_amount"]) * PCT[f"R-{fam}"] / 100
-    threshold = float(POLICY["high_value_threshold"][b["currency"]])
+    refund, threshold = refund_amount(b), high_value_threshold(b["currency"])
     if refund >= threshold:
         return "MANUAL_REVIEW", "R-HIGHVALUE", None
     departs = datetime.strptime(b["journey_date"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
     hours = max(0.0, (departs - now).total_seconds() / 3600)
-    x = {"amount_ratio": round(refund / threshold, 4), "log_hours": round(math.log1p(hours), 4),
+    x = {"amount_ratio": round(float(refund / threshold), 4), "log_hours": round(math.log1p(hours), 4),
          "family_business": int(fam == "BUSINESS"), "family_saver": int(fam == "SAVER")}
     s = 1 / (1 + math.exp(-(MODEL["intercept"] + sum(c * x[f] for c, f in zip(MODEL["coef"], MODEL["features"])))))
-    bands = POLICY["risk_bands"]
-    if s >= float(bands["reject_suggested"]):
+    bands, score = POLICY["risk_bands"], Decimal(str(s))
+    if score >= Decimal(bands["reject_suggested"]):
         return "MANUAL_REVIEW", "R-RISKHIGH", round(s, 3)
-    if s >= float(bands["manual_review"]):
+    if score >= Decimal(bands["manual_review"]):
         return "MANUAL_REVIEW", "R-RISK", round(s, 3)
     return "APPROVE", f"R-{fam}", round(s, 3)
 
@@ -259,7 +268,7 @@ def main():
         validate_events(events)
         record = {"run": a.run, "file": name, "business_date": today.isoformat(), "tickets": []}
         for (story, t), e in zip(picked, events):
-            decision, rule, score = expected(t, now)
+            decision, rule, score = expected(BOOKINGS[t], now)
             record["tickets"].append({"story": story, "pnr": e["pnr"], "ticket_number": t, "event_id": e["event_id"],
                                       "correlation_id": f"{a.run}-{e['pnr']}", "expect_decision": decision,
                                       "expect_rule": rule, "model_score_expected": score})
