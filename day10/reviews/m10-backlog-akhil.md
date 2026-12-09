@@ -3,10 +3,15 @@
 Participant: `akhil` · Branch: `day10-akhil` · Assessed run: `akhil-d10-002`
 
 Submission is assessed through GitHub, as confirmed by the participant. No live presentation is claimed.
-No trainer critique or incoming peer review of Akhil's capstone has been supplied. The items below are known scope
-gaps and AI-assisted self-review findings, not invented trainer feedback. Reviewing Darshan does not constitute a
-review of Akhil; the artifact-packaging comparison below is an observation from that review, not feedback from Darshan.
-Effort S/M/L is relative scope, not a completion-time estimate. All items are proposed and not implemented here.
+Incoming peer review is now supplied: Darshan reviewed Akhil's commit `b1142c5` and run `akhil-d10-002`,
+scoring **18/24, ready after fixes**. The review is pinned at commit `529fa3e` on `day10-darshan`, path
+`day10/reviews/m10-review-of-akhil.md`. Darshan independently ran the four helper tests; other scores use branch
+code and recorded evidence, not live access to Akhil's sandbox.
+
+No trainer critique has been supplied. Sources below distinguish scope, self-review and Darshan's actual incoming
+feedback. Reviewing Darshan is a separate activity and is not treated as feedback from him.
+Effort S/M/L is relative scope, not a completion-time estimate. This change incorporates feedback and explicitly
+defers implementation/evidence work as detailed below; it does not claim that the findings have been fixed.
 
 | # | Item | Source (peer review line / trainer / self) | Area | Effort (S/M/L) | Before production? |
 |---|---|---|---|---|---|
@@ -22,6 +27,53 @@ Effort S/M/L is relative scope, not a completion-time estimate. All items are pr
 | 10 | Complete cost and teardown evidence: reconcile actual retention/configuration with the Day 9 WATCH decisions, control model endpoint spend, and capture the final resource inventory after approved cleanup. Never infer zero resources from successful workload tests. | Self: deployment remains for assessment; cleanup has not been run or approved as part of this backlog task | Cost | S | Yes; cleanup before ending the sandbox, only when authorized |
 | 11 | Prove human review resolution, not just MANUAL_REVIEW creation: establish an accountable reviewer channel, pending-review age monitoring, an authorized correction contract and an auditable resolution outcome. | Self: MSUAK4 remains OPEN_REVIEW in SQL; no human resolution was performed in this run | HITL | M | Yes |
 
+## Incoming peer feedback: disposition and acceptance criteria
+
+Source for all D-items: `day10-darshan@529fa3e:day10/reviews/m10-review-of-akhil.md`.
+This source reviewed `b1142c5`, before this backlog update; its score has not been changed or rescored by us.
+Owner for follow-up: Akhil, with assistant support. P1 = address before broader financial use or claiming evidence
+complete; P2 = next hardening increment. No due date or trainer approval is invented.
+
+The user authorized either remediation or explicit deferral. For this backlog-focused change, implementation and
+new evidence collection are **explicitly deferred**, not silently dropped. Existing test results and the captured
+single-decision-per-ticket run remain historical evidence; none of the following rows is marked fixed.
+
+| ID | Peer finding / checklist rows | Decision and priority | Reason for deferral / current limit | Acceptance criteria for closure | Backlog link |
+|---|---|---|---|---|---|
+| D1 | Fix 1: commit raw trace, query, test, alarm and DLQ evidence; row 12 also lacks committed AI history | Accepted; evidence packaging deferred, P1 | The trace note has query IDs and hashes but local raw run files remain git-ignored. A curated package must distinguish original-run output from later recollection and exclude credentials/contact payloads. This update does not pretend summaries are raw output. | Commit sanitized command/output artifacts, capture timestamps, source and deployed versions, checksums and collection status. Include a short authentic prompt/rejected-output excerpt and label it as an excerpt, not a complete transcript. Verify every cited path from a clean checkout. | Items 5 and 13 |
+| D2 | Fix 2: multiple decisions can multiply a ticket's fare in SQL 13/14; SQL 15 can retain a resolved review | Accepted; SQL remediation deferred, P1 | Confirmed by inspection of the DISTINCT-decision joins: DISTINCT is not one row per ticket. The six-ticket run contains one stored primary decision per ticket, so its totals are not shown wrong. A tested change must separate approved-refund accounting from latest review state; blindly choosing the latest decision can incorrectly remove an earlier refund. | Implement the decision aggregation and adversarial regression cases specified in item 12 below. Assert one settlement row per issued ticket, each issued fare counted once, approved refund retained after a later duplicate rejection, current review status only, and currency-separated totals. Re-run the original six-ticket verification and preserve both result versions. | New item 12 |
+| D3a | Fix 3 / rows 3 and 7: stale events, poison-to-DLQ, timeout fallback and dispositions not shown for this run | Accepted; new failure demonstrations deferred, P2 | The final run exercises scoring, policy review and duplicate deliveries, not these failures. Prior-day references alone do not supply the missing raw evidence. Do not alter the assessed estate merely by updating a backlog. | Package pinned prior-day evidence where available; otherwise use an isolated, labeled test run. Include stale ticket state before/after, five attempts plus dlq.observed for the same message, R-NOMODEL output and recovery trace. Explain every nonzero queue/DLQ count and disposition; do not purge queues. | Item 8 |
+| D3b | Fix 3 / row 11: an open-review SQL row does not prove delivery to the reviewer channel | Accepted; delivery proof deferred, P1 | MSUAK4 is OPEN_REVIEW, but the submitted evidence has no matched inbox notification or delivery metric. No human resolution is claimed. Avoid inbox.py as a passive evidence collector because it consumes/deletes messages. | Capture the subscription filter and non-destructive delivery evidence correlated to this run as far as the available telemetry allows. State the limits of aggregate metrics. Keep receipt/channel delivery separate from actual authorized human resolution. | Item 11 |
+| D3c | Fix 3 / row 9: missing logging-contract output and unchanged managed logging permissions | Accepted; audit/check artifacts and IAM fix deferred, P1 | A screen-sharing warning and synthetic input do not constitute a logging-contract or least-privilege audit. This backlog edit changes no permissions and asserts no fresh compliance result. | Run the contract checker on the identified run/log window, retain counts and output, and inspect decisions for forbidden fields. Replace the overly broad logging policy, review the permission diff and prove a new stream works. Scope the evidence to the workloads/windows actually checked. | Items 3 and 5 |
+| D3d | Fix 3 / row 10: cleanup and stopped-trial artifacts not accounted for by a teardown report | Accepted; cleanup explicitly deferred pending approval, P1 before sandbox closure | No cleanup has been run. Resource and data deletion require explicit approval for the named teardown. Assessment evidence must be exported first. An empty live estate cannot be inferred from the current submission. | After explicit approval, run the specified cleanup script for Akhil's estate; include the trial artifacts in its scope, retain exit/output and verify the final resource inventory. Document any leftovers or sandbox expiry rather than claiming deletion succeeded. | Item 10 |
+
+### 12. Settlement and review-state hardening (Darshan fix 2)
+
+Affected files: `day10/capstone/sql/13_projected_settlement.sql`, `14_settlement_totals.sql`, `15_open_reviews.sql`.
+Source: incoming peer review fix 2; confirmed self-inspection. Area: money / reconciliation. Effort: M.
+Status: **accepted, deferred; blocks broader multi-decision use**.
+
+- Deduplicate retransmitted copies by decision identity and detect conflicting content rather than arbitrarily choosing
+  a different amount. Exclude ancillary conflict records from financial effects according to the decision contract
+  (the peer recommends primary records with decision_id = event_id); do not hide conflicts from audit evidence.
+- Build one issued-ticket row per ticket/currency. Aggregate valid approved refunds separately from the latest
+  business state, then join one financial/state summary per ticket. Never count the issued fare again for another event.
+- A later R-DUPREFUND rejection must not erase the earlier APPROVE refund. Conversely a review later closed by a valid
+  resolution must not remain in open reviews. Define how stale/non-advancing decisions affect latest-state selection;
+  do not assume the largest arrival timestamp is authoritative. Tie-breaking and correction handling need the reviewed
+  event/state contract; the six-ticket capstone does not itself demonstrate a completed correction workflow.
+- Test fixtures must include: the original single-decision case; identical re-emission; conflicting decision copies;
+  APPROVE then R-DUPREFUND; ancillary R-CONFLICT; review then valid resolution; stale arrival; timestamp tie; missing
+  decision; and different currencies. Check exact identities, row cardinality and Decimal totals, not counts alone.
+
+### 13. Durable AI-use and submission provenance (Darshan row 12)
+
+Source: incoming review row 12 and fix 1. Area: evidence / AI use. Effort: S. Status: **accepted, deferred**.
+Keep an authentic sanitized request/output excerpt from this session showing the all-high-value selection correction.
+The existing trace note describes the correction, but it is not the original prompt/output artifact; do not relabel it
+as one. Link the excerpt, final selection code, coverage test and scored/review outputs. Retain no credentials,
+production payloads or raw contact fields in the package.
+
 ## From workshop to production: the three changes proposed first
 
 1. **Security and controlled delivery.** Scope workload roles and replay permissions, use separate deployment
@@ -33,12 +85,15 @@ Effort S/M/L is relative scope, not a completion-time estimate. All items are pr
    test the failure/recovery cases in item 8, and establish review ownership. Harden the replay tool before granting it
    production send permissions. Acceptance: every injected failure has a classified trail, a recovery action and a
    recorded disposition; no mixed replay outcome can be reported as UNCHANGED.
-3. **Financial completion.** Integrate real booking events and remittance matching rather than changing the label on
-   projected settlement. Acceptance: every expected ticket/event is accounted for by identity, currency-safe Decimal
-   totals reconcile, and open reviews/disputes remain visible until their authorized resolution. The current result
-   remains a projection until this is demonstrated.
+3. **Financial correctness and completion.** Before using the SQL for multiple decisions per ticket, close D2/item 12
+   with tested financial aggregation and current review state. Then integrate real booking events and remittance
+   matching rather than changing the label on projected settlement. Acceptance: issued fare is counted once per
+   ticket/currency, approved refunds survive later duplicate rejections, resolved reviews are no longer open, every
+   expected event is accounted for by identity, and Decimal totals reconcile. The current result remains a projection.
 
-These are self-review proposals, not an assertion of participant or trainer sign-off. Their rank can change after assessment.
+D2 and durable evidence D1 are immediate follow-up priorities from the incoming review; the list above groups broader
+production work, not permission to defer financial correctness behind unrelated features. These proposals now include
+Darshan's attributed findings; no trainer or participant sign-off on production readiness is asserted.
 
 ## A prompt that worked well in this capstone
 
@@ -63,5 +118,7 @@ R-HIGHVALUE review. Add a regression test so this property is enforced, not depe
 
 - This file records improvements, not fixes already completed.
 - The captured run's six decisions, settlement totals and replay result are not changed by writing this backlog.
-- Incoming assessment feedback: **not supplied**. Add it with its actual source when available.
-- Cleanup: **not performed by this task**; do not mark the estate empty until the approved teardown and inventory check complete.
+- Incoming peer feedback: **incorporated**, Darshan's review at `day10-darshan@529fa3e`, reviewed Akhil commit `b1142c5`, score 18/24. All three main fixes and the related checklist gaps have explicit D-item dispositions above.
+- Remediation status: **deferred, not fixed** for D1, D2 and D3a–D3d. This update changes the backlog only; it does not package new evidence, change SQL, inject failures or close findings.
+- Trainer critique: **not supplied**; none invented. The peer's historical score is retained without claiming a new assessment.
+- Cleanup: **not performed by this task**; explicit approval is still required, and the estate must not be marked empty until the approved teardown and inventory check complete.
