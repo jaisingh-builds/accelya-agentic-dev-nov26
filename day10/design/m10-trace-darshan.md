@@ -51,13 +51,27 @@ Queries: `day10/capstone/sql/11_reconcile.sql … 15_open_reviews.sql`, run with
 
 | Check | Before | After |
 |---|---|---|
-| Before: idempotency / tickets / decisions (your fingerprint) | | |
-| Your replay: events sent | – | |
-| Outcomes of THIS replay in the decider log (all of them) | – | |
-| Your reconciliation query: every event ID OK | | |
-| After vs before: verdict | – | |
-| `day10/tests/run_tests.py`: determinism | | |
+| Before: idempotency / tickets / decisions (your fingerprint) | idempotency **6** items (sha256 `0244ebae4bf7…`) · tickets **6** (`194cbe19f032…`) · decisions/ **1** object (`8ff92197e7ef…`): sha256 over every item (canonical JSON) / every object (key, ETag, size), sorted | – |
+| Your replay: events sent | – | **6** from `s3://$B/archive/` (one per event_id of the run, earlier replays excluded), body byte-for-byte as archived, to `refund-events.fifo`: MessageGroupId = PNR, NEW MessageDeduplicationId `replay-111637-<event_id>`, correlation_id `darshan-d10-001-rpl-111637-<PNR>` |
+| Outcomes of THIS replay in the decider log (all of them) | – | **6/6 `refund.duplicate_skipped`**, 0 decided / reemitted / conflict / rejected / dead-lettered (`insights.py trace 30 --run darshan-d10-001-rpl-111637`: 12 rows = 6 × `batch.archived` + 6 × `refund.duplicate_skipped`, 11:16:42-43 UTC). No `inference.scored`: the model wasn't asked again. Judged only after all 6 had an outcome, plus 70 s for Firehose |
+| Your reconciliation query: every event ID OK | 11: 6/6 OK, received 1 each | 11: **6/6 OK, received 2, decision_records 1** each: the replay reached the queue and the archive, and still one decision per event_id · 12: 0 rows · 14 unchanged: net 80526.62, 1 awaiting review |
+| After vs before: verdict | – | idempotency 6 (`0244ebae4bf7…`), tickets 6 (`194cbe19f032…`), decisions/ 1 (`8ff92197e7ef…`): **identical → UNCHANGED** (`day10/capstone/replay.py`, report `day10/runs/darshan-d10-001-replay-111637.json`) · queues and DLQ: 0 visible, 0 in flight |
+| `day10/tests/run_tests.py`: determinism | 3/3 DETERMINISTIC (Lab 0) | **3/3 DETERMINISTIC**: decisions match the expected file, same fingerprint twice and after a replay, one terminal decision per event |
 
-**The two claims, kept apart:** replay idempotency (this run, this state) holds because: ___ · fresh-state determinism (local test) holds because: ___
+**The two claims, kept apart:** replay idempotency (this run, this state) holds because: step 5b reads the
+idempotency record by `event_id` (ConsistentRead) and finds it COMPLETED, emitted, with the same `payload_sha256`
+(the body is replayed exactly as archived), so the decider skips before decide/commit/emit: nothing is written, and the
+fingerprints prove it · fresh-state determinism (local test) holds because: `decide()` is a pure function of the
+event, the ticket state and the pinned rules / reference data / model version (no clock, no randomness, money in
+Decimal ROUND_HALF_UP), so the same events into an EMPTY state give the same decisions and the same fingerprint every
+time. The first claim says "a replay changes nothing here"; the second says "a rebuild from zero gives the same answer".
 
-**What would NOT survive a replay** (one thing, and where the reference architecture deals with it):
+**What would NOT survive a replay** (one thing, and where the reference architecture deals with it): a replay after the
+idempotency items EXPIRE. Their TTL is 90 days (hop 5 settings, "the recovery replay horizon"): replay an older event
+and 5b finds nothing, so it is decided again, now against today's ticket state (REFUNDED → R-DUPREFUND or R-STALE)
+and possibly today's pins, and a new decision record is emitted. The architecture handles it with the pins on every
+decision (§5e: `rules_sha256`, `ref_data_sha256`, `model_version`, `code_version`) and the Module 10 replay job's
+`--dry-run` decision-diff (§5a H5): an old event is replayed against fresh state with the ORIGINAL pins into `diffs/`
+only, never into the queue, and a human approves before anything is re-sent. A second one: anything outside the
+decider's transaction, e.g. the SNS notification already delivered to a reviewer, is not "undone" or "redone" by a
+replay; `decision_id = event_id` lets downstream dedup it.
