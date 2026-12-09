@@ -81,8 +81,40 @@ Resources:
                  [".", "Errors", ".", "."],
                  [".", "Throttles", ".", "."],
                  [".", "AsyncEventsDropped", ".", "."]]}}
-            ,{"type": "text", "x": 8, "y": 2, "width": 16, "height": 6,
-             "properties": {"markdown": "### TODO Lab 2 - your widgets go here\nSee day9/LABS.md Lab 2 for the five that are still missing."}}
+            ,{"type": "metric", "x": 8, "y": 2, "width": 8, "height": 6,
+             "properties": {"title": "Container: enrich task failed (STOPPED, exit != 0)", "region": "${AWS::Region}",
+               "view": "timeSeries", "stat": "Sum", "period": 60,
+               "metrics": [
+                 ["AWS/Events", "TriggeredRules", "RuleName", "accelya-m9-${LearnerId}-task-failed"]]}}
+            ,{"type": "metric", "x": 16, "y": 2, "width": 8, "height": 6,
+             "properties": {"title": "Events queue: oldest message age, depth, DLQ depth", "region": "${AWS::Region}",
+               "view": "timeSeries", "stat": "Maximum", "period": 60,
+               "metrics": [
+                 ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", "accelya-m8-${LearnerId}-refund-events.fifo"],
+                 [".", "ApproximateNumberOfMessagesVisible", ".", "."],
+                 [".", "ApproximateNumberOfMessagesVisible", ".", "accelya-m8-${LearnerId}-refund-events-dlq.fifo"]]}}
+            ,{"type": "metric", "x": 0, "y": 8, "width": 8, "height": 6,
+             "properties": {"title": "Decider: errors, throttles, p95 duration", "region": "${AWS::Region}",
+               "view": "timeSeries", "period": 60,
+               "metrics": [
+                 ["AWS/Lambda", "Errors", "FunctionName", "accelya-m8-${LearnerId}-refund-decider", {"stat": "Sum"}],
+                 [".", "Throttles", ".", ".", {"stat": "Sum"}],
+                 [".", "Duration", ".", ".", {"stat": "p95"}]]}}
+            ,{"type": "metric", "x": 8, "y": 8, "width": 16, "height": 6,
+             "properties": {"title": "Model: recommendations per class, endpoint invocations, 5XX, latency", "region": "${AWS::Region}",
+               "view": "timeSeries", "period": 60,
+               "metrics": [
+                 ["Accelya/Refunds", "recommendation_count", "recommendation", "auto_approve", {"stat": "Sum"}],
+                 [".", ".", ".", "manual_review", {"stat": "Sum"}],
+                 [".", ".", ".", "reject_suggested", {"stat": "Sum"}],
+                 [".", ".", ".", "no_model", {"stat": "Sum"}],
+                 ["AWS/SageMaker", "Invocations", "EndpointName", "accelya-m8-${LearnerId}-refund-risk", "VariantName", "AllTraffic", {"stat": "Sum"}],
+                 [".", "Invocation5XXErrors", ".", ".", ".", ".", {"stat": "Sum"}],
+                 [".", "ModelLatency", ".", ".", ".", ".", {"stat": "p95", "yAxis": "right"}]]}}
+            ,{"type": "log", "x": 0, "y": 14, "width": 24, "height": 6,
+             "properties": {"title": "Every WARNING and ERROR, batch + container + decider", "region": "${AWS::Region}",
+               "view": "table",
+               "query": "SOURCE '/aws/lambda/accelya-m4-${LearnerId}-processor' | SOURCE '/ecs/accelya-m5-${LearnerId}-enrich' | SOURCE '/aws/lambda/accelya-m8-${LearnerId}-refund-decider' | fields @timestamp, @log, level, message, correlation_id, error_type, error_code | filter level in ['WARNING', 'ERROR'] | sort @timestamp desc | limit 50"}}
           ]
         }
 
@@ -94,6 +126,136 @@ Resources:
   #   decider-errors           decider Errors + Throttles
   #   batch-failures           processor Errors + Throttles + AsyncEventsDropped
   # ops topic ARN: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts'
+  InferenceErrorRateAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m9-${LearnerId}-inference-error-rate'
+      AlarmDescription: !Sub >-
+        Runbook - more than half of the refund scorings fell back to no_model (R-NOMODEL) for 5 minutes running: the
+        endpoint is failing, not cold. Check AWS/SageMaker Invocation5XXErrors and ModelLatency of
+        accelya-m8-${LearnerId}-refund-risk and the decider's inference.failed lines (error_type). No refund is wrong
+        meanwhile: every scored APPROVE becomes MANUAL_REVIEW. Threshold: day9/design/m9-lab1-darshan.md row 4.
+      Metrics:
+        - Id: auto
+          ReturnData: false
+          MetricStat: {Metric: {Namespace: Accelya/Refunds, MetricName: recommendation_count,
+                                Dimensions: [{Name: recommendation, Value: auto_approve}]}, Period: 60, Stat: Sum}
+        - Id: review
+          ReturnData: false
+          MetricStat: {Metric: {Namespace: Accelya/Refunds, MetricName: recommendation_count,
+                                Dimensions: [{Name: recommendation, Value: manual_review}]}, Period: 60, Stat: Sum}
+        - Id: reject
+          ReturnData: false
+          MetricStat: {Metric: {Namespace: Accelya/Refunds, MetricName: recommendation_count,
+                                Dimensions: [{Name: recommendation, Value: reject_suggested}]}, Period: 60, Stat: Sum}
+        - Id: nomodel
+          ReturnData: false
+          MetricStat: {Metric: {Namespace: Accelya/Refunds, MetricName: recommendation_count,
+                                Dimensions: [{Name: recommendation, Value: no_model}]}, Period: 60, Stat: Sum}
+        - Id: total
+          ReturnData: false
+          Expression: FILL(auto, 0) + FILL(review, 0) + FILL(reject, 0) + FILL(nomodel, 0)
+        - Id: rate
+          Label: no_model share of scorings
+          ReturnData: true
+          Expression: IF(total > 0, FILL(nomodel, 0) / total, 0)
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0.5
+      EvaluationPeriods: 5
+      DatapointsToAlarm: 5
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+      OKActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+
+  ContainerTaskFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m9-${LearnerId}-container-task-failed'
+      AlarmDescription: !Sub >-
+        Runbook - the enrich task stopped with a non-zero exit code (2 config, 3 no input, 4 imbalance, 1 other), so
+        that batch never reached curated/. Read /ecs/accelya-m5-${LearnerId}-enrich for job.failed (error_type) by the
+        run's correlation_id, fix the cause, then run the task again: it rebuilds curated/ from validated/.
+        Threshold: day9/design/m9-lab1-darshan.md row 5.
+      Namespace: AWS/Events
+      MetricName: TriggeredRules
+      Dimensions: [{Name: RuleName, Value: !Ref TaskFailedRule}]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+      OKActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+
+  DeciderErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m9-${LearnerId}-decider-errors'
+      AlarmDescription: >-
+        Runbook - the refund decider failed whole invocations (crash, import error, 30 s timeout) or was throttled for
+        3 minutes running. Record-level failures are NOT here (ReportBatchItemFailures): see oldest-message-age and
+        dlq-not-empty for those. Check the last deployment (code_version on the error lines), the function's logs and
+        its concurrency. Messages wait safely in the queue. Threshold: day9/design/m9-lab1-darshan.md row 6.
+      Metrics:
+        - Id: errors
+          ReturnData: false
+          MetricStat: {Metric: {Namespace: AWS/Lambda, MetricName: Errors,
+                                Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m8-${LearnerId}-refund-decider'}]},
+                       Period: 60, Stat: Sum}
+        - Id: throttles
+          ReturnData: false
+          MetricStat: {Metric: {Namespace: AWS/Lambda, MetricName: Throttles,
+                                Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m8-${LearnerId}-refund-decider'}]},
+                       Period: 60, Stat: Sum}
+        - Id: failures
+          Label: decider errors + throttles
+          ReturnData: true
+          Expression: FILL(errors, 0) + FILL(throttles, 0)
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+      OKActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+
+  BatchFailuresAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'accelya-m9-${LearnerId}-batch-failures'
+      AlarmDescription: !Sub >-
+        Runbook - a ticket-issue file was not processed: the processor errored, was throttled, or the S3 event was
+        dropped before it ran (AsyncEventsDropped: no log line at all). Check accelya-m4-${LearnerId}-processor-dlq
+        (bash day9/scripts/queues.sh) for the event and /aws/lambda/accelya-m4-${LearnerId}-processor for file.failed /
+        file.retry; fix, then re-upload the file to raw/ (the manifest makes it idempotent).
+        Threshold: day9/design/m9-lab1-darshan.md row 7.
+      Metrics:
+        - Id: errors
+          ReturnData: false
+          MetricStat: {Metric: {Namespace: AWS/Lambda, MetricName: Errors,
+                                Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m4-${LearnerId}-processor'}]},
+                       Period: 60, Stat: Sum}
+        - Id: throttles
+          ReturnData: false
+          MetricStat: {Metric: {Namespace: AWS/Lambda, MetricName: Throttles,
+                                Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m4-${LearnerId}-processor'}]},
+                       Period: 60, Stat: Sum}
+        - Id: dropped
+          ReturnData: false
+          MetricStat: {Metric: {Namespace: AWS/Lambda, MetricName: AsyncEventsDropped,
+                                Dimensions: [{Name: FunctionName, Value: !Sub 'accelya-m4-${LearnerId}-processor'}]},
+                       Period: 60, Stat: Sum}
+        - Id: failures
+          Label: processor errors + throttles + dropped events
+          ReturnData: true
+          Expression: FILL(errors, 0) + FILL(throttles, 0) + FILL(dropped, 0)
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
+      OKActions: [!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:accelya-m8-${LearnerId}-ops-alerts']
 
 Outputs:
   DashboardName: {Value: !Ref Dashboard}
