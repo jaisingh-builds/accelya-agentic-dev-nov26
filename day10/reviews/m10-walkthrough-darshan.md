@@ -1,63 +1,64 @@
-# Part B · 5-minute walkthrough (one per participant)
+# Part B · 5-minute walkthrough
 
-Participant: `darshan`  ·  Run shown: `darshan-d10-001`  ·  Branch: `day10-darshan`  ·  Evidence file:
-`day10/design/m10-trace-darshan.md`  ·  Packaged evidence (scorable after the sandbox is gone):
-`day10/capstone/artifacts/darshan-d10-001/` (`MANIFEST.json`: ALL OK)
+Participant: `darshan` · Run: `darshan-d10-001` · Branch: `day10-darshan`
 
-Five minutes, five slides' worth, no more. Show evidence (a command and its output), not intentions.
+My evidence note is `day10/design/m10-trace-darshan.md`. All the command outputs are saved in
+`day10/capstone/artifacts/darshan-d10-001/`, so anyone can check them after my sandbox is gone
+(`MANIFEST.json` says ALL OK).
 
-| Minute | What you show | Evidence on screen |
+## What I will show, minute by minute
+
+| Minute | Topic | What I say and show |
 |---|---|---|
-| 0-1 | The estate and the scope: one sentence per module; what is seeded (booking) and projected (settlement) | `source day10/scripts/env.sh darshan`: m4 batch processor (S3 raw/ → Lambda → validated/ + manifest), m5 enrich (Fargate task → curated Parquet), m8 events + model (API → SQS FIFO → decider Lambda → SageMaker `refund-risk-v1` → DynamoDB + Firehose), m10 Glue + Athena. **Seeded:** bookings come from `day8/src/decider/ref/bookings.json` (no booking events). **Projected:** settlement = fare issued − approved refund, before any remittance is matched. `alarms.py`: 3 alarms, 0 in ALARM (`dlq-not-empty`, `oldest-message-age`, `queue-depth`) |
-| 1-2 | One ticket, issue to projected settlement | `insights.py trace 30 --run darshan-d10-001`: 52 rows across 3 log groups, in order m4 `file.received` → `zone.written` (11:02:16, `-batch`) → m5 `job.finished` (11:02:50, `-job`) → m8 `refund.decided` (11:03:36). PNR **KT9YF9** (`--run darshan-d10-001-KT9YF9`): `batch.archived` + `refund.decided` = MANUAL_REVIEW **R-HIGHVALUE**, not scored. `13_settlement`: fare 77329.50, approved 0.00, **open 77329.50**, projected_net 77329.50, AWAITING_REVIEW |
-| 2-3 | Every event ID accounted for | `11_reconcile`: **6/6 OK** by event_id (archive ⋈ decisions), 0 MISSING / EXTRA / OVERLAP; `queues.sh`: queue + DLQs 0/0 · `12_over_refund`: **0 rows** · `14_settlement_totals`: gross 140328.23 − refunds 59801.61 = **net 80526.62**, 1 awaiting review |
-| 3-4 | Two claims: idempotent replay and determinism | `replay.py --run darshan-d10-001`: 6 replayed from `archive/` (new dedup id, cid `…-rpl-111637-<PNR>`), **6/6 `refund.duplicate_skipped`**, idempotency 6 / tickets 6 / decisions 1 — sha256 identical before and after → **UNCHANGED**; `11_reconcile` after: received 2, still 1 decision each · `day10/tests/run_tests.py`: **determinism 3/3** |
-| 4-5 | One thing you'd change before production, and the one AI output you trusted least (and why) | **Change:** the decider and processor still use the AWS-managed `AWSLambdaBasicExecutionRole` (`day4/template.yaml:59`: `logs:*` on `Resource: "*"`) — replace with a policy scoped to the function's own log group (backlog #3). **Trusted least:** the AI-written CloudWatch filter `{ $.correlation_id = "darshan-d10-001-*" }` — it returned **0 of 6** decisions with no error; only a second, independent check (a plain-text filter + paginating `filter_log_events`) showed all 6 were there. A query that silently returns nothing looks exactly like "nothing happened" |
+| 0-1 | The estate and the scope | Four stacks: **m4** takes the ticket-issue CSV from S3 raw/, validates it and writes a manifest. **m5** is a Fargate job that turns validated files into curated Parquet. **m8** takes cancellations through API Gateway into an SQS FIFO queue, the decider Lambda decides the refund (and asks the SageMaker model `refund-risk-v1` when it's an APPROVE), then stores it in DynamoDB and Firehose. **m10** is Glue + Athena for the queries. Two things are not real yet and I say so: the booking is **seeded** from `bookings.json`, and settlement is **projected** (fare minus approved refund, no remittance matching). On screen: `env.sh` output and `alarms.py` (3 alarms, none firing) |
+| 1-2 | One ticket from issue to settlement | I traced the whole run with one prefix: `insights.py trace --run darshan-d10-001` gives 52 lines across the three log groups. m4 received and validated the file at 11:02:16, m5 finished at 11:02:50, m8 decided at 11:03:36. The ticket I follow is **KT9YF9**: it's high value, so it went to MANUAL_REVIEW (R-HIGHVALUE) and the model was never called. In the settlement query its full fare of 77329.50 is still there and the refund is shown as **open**, not deducted |
+| 2-3 | Every event accounted for | My reconcile query matches events by **event_id**, not by count: 6 out of 6 are OK, nothing missing, extra or doubled. The queue and the DLQs are empty. The over-refund check returns 0 rows. Totals: 140328.23 issued − 59801.61 refunded = **80526.62** net, with 1 ticket waiting for review |
+| 3-4 | Replay and determinism | I replayed all 6 events from the S3 archive with new dedup IDs. The decider said `refund.duplicate_skipped` for all 6. I took a sha256 of the idempotency table, the ticket table and the decisions folder before and after: identical, so **nothing changed**. After the replay the reconcile query shows each event received twice but still decided once. The local determinism test is 3/3 |
+| 4-5 | What I'd change, and the AI output I trusted least | **Change:** the Lambdas still use the AWS-managed `AWSLambdaBasicExecutionRole`, which allows `logs:*` on every resource. I'd replace it with a policy limited to each function's own log group. **Trusted least:** a CloudWatch filter the assistant wrote to count decisions. It returned 0 of 6 and no error, so it looked like nothing had happened. I only found out because I checked a second way and saw all 6. Since then I don't trust a query that can come back empty unless I also check something I know is there |
 
-**Questions you should expect from the reviewers:** which step makes the replay safe; what happens to a refund in
-MANUAL_REVIEW; where the money is DECIMAL; who can send to the queue; what the 3 a.m. alarm is.
+## Questions I expect, and my answers
 
-| Question | My answer (with where it's shown) |
+| Question | My answer |
 |---|---|
-| Which step makes the replay safe? | **5b idempotency**: `GetItem(event_id, ConsistentRead)` finds the stored decision, emitted, same `payload_sha256` → `refund.duplicate_skipped`, nothing written (replay outcomes + identical fingerprints). The FIFO dedup id is NOT what protects us: the replay used a NEW one on purpose |
-| What happens to a refund in MANUAL_REVIEW? | Stored, notified (review inbox, masked PNR), **not deducted**: `13_settlement` shows it as `open_refund`, `15_open_reviews` lists it. A reviewer closes it with a `refund_correction` event (H1, R-REVIEWED), never by editing data |
-| Where is the money DECIMAL? | Event `fare_amount` is a JSON string `^\d{1,9}\.\d{2}$`; `decide()` uses `Decimal` + ROUND_HALF_UP (6G593V: 75 % of 8289.50 = 6217.13); decision records carry strings; curated Parquet `decimal(12,2)`; every SQL casts to `DECIMAL(12,2)`, never double (14: totals reconcile to the cent) |
-| Who can send to the queue? | The API Gateway integration role (API key + schema-validated request model) and, for replays, an operator with `sqs:SendMessage`. The reference architecture's queue policy denies everyone else; my replay used my own sandbox credentials (production: the replay task role only) |
-| What is the 3 a.m. alarm? | `accelya-m8-darshan-dlq-not-empty` (DLQ depth > 0): a message failed 5 times. Runbook H4: read the dead-letter trail from the logs (`trail.py` / Logs Insights) by correlation_id, fix the root cause, deploy, **then** redrive |
+| What makes the replay safe? | The idempotency check in the decider (step 5b). It looks up the event_id, finds the decision already stored and emitted with the same payload hash, and skips. It's not the FIFO dedup that protects us: I gave the replay new dedup IDs on purpose, and it was still skipped |
+| What happens to a MANUAL_REVIEW refund? | It's stored and a notification goes to the review inbox (PNR masked). The money is **not** deducted: the settlement query shows it as an open refund, and the open-reviews query lists it. A reviewer closes it by sending a `refund_correction` event, nobody edits the data directly |
+| Where is the money a decimal? | Everywhere. The fare arrives as a string like "8450.00", `decide()` uses Python `Decimal` with ROUND_HALF_UP (75 % of 8289.50 = 6217.13), the decision record keeps it as a string, the Parquet column is `decimal(12,2)`, and every query casts to `DECIMAL(12,2)`. That's why the totals match to the cent |
+| Who can send to the queue? | API Gateway, after it checks the API key and validates the body against the schema. For a replay, an operator with `sqs:SendMessage`. In production the queue policy should allow only the API role and a replay role; in my sandbox I replayed with my own credentials |
+| What is the 3 a.m. alarm? | `dlq-not-empty`: a message has failed 5 times and is in the DLQ. I'd read its trail in the logs by correlation_id, fix the cause, deploy the fix, and only then redrive the message |
 
 ---
 
-## 03 · Defend it: my self-assessment on the 12-row checklist
+## 03 · Defend it: how I score myself on the 12-row checklist
 
-Scored with the reviewers' own rule (0 missing · 1 partly, or claimed without evidence · 2 shown, with evidence). Every
-"2" points at a committed file a reviewer can open; where I only claim something, I score it 1 myself. All `NN_*.txt`
-files are in `day10/capstone/artifacts/darshan-d10-001/`.
+I used the same rule as the reviewers: 0 = missing, 1 = partly or only claimed, 2 = shown with evidence. I only gave
+myself a 2 where a reviewer can open a file and see it. The `NN_*.txt` files are in
+`day10/capstone/artifacts/darshan-d10-001/`.
 
-| # | Area | Self-score | Evidence a reviewer can open | Defence / what I concede |
+| # | Area | My score | Where to check | My reasoning |
 |---|---|---|---|---|
-| 1 | Correctness and scope | **2** | `15_golden_day8.txt` (decide 24/24, risk 23/23, decider 35/35), `14_determinism.txt` (3/3), `01_env.txt` | Seeded booking (`bookings.json`) and projected settlement (fare − approved refund) are said out loud: trace note header, walkthrough minute 0-1, backlog items 1-2. Every claim in my notes matches an artifact |
-| 2 | Idempotency | **2** | `06_trace_replay_111637.txt`, `darshan-d10-001-replay-111637.json`, `day10/capstone/replay.py` | All 6 replay outcomes counted (`refund.duplicate_skipped` × 6) BEFORE judging, plus a 70 s Firehose flush. "Unchanged" is a **sha256 over every item / object**, not a count: a flipped `emitted` or bumped `version` would change the hash |
-| 3 | Ordering | **1** | `day10/capstone/replay.py` (`MessageGroupId = PNR`); `decide.py` golden cases `stale`, `stale_tie_by_event_id`, `stale_before_state` (inside 24/24) | FIFO group = PNR on the API path and the replay. **Concede:** no R-STALE event was sent in the Day 10 run, so it's shown by tests only, not live. I showed it live on Day 7 (`check_decisions` 13/13 incl. `late → R-STALE`), but those run files are git-ignored |
-| 4 | Money | **2** | `08_q12_over_refund.txt` (0 rows), `09_q13_settlement.txt`, `10_q14_settlement_totals.txt`, `sql/13_settlement.sql` | DECIMAL end to end: event fare is a string, `decide()` Decimal + ROUND_HALF_UP (6G593V: 75 % of 8289.50 = 6217.13), SQL `CAST(... AS DECIMAL(12,2))`, totals reconcile to the cent (140328.23 − 59801.61 = 80526.62). Only `decision = 'APPROVE'` is deducted; MANUAL_REVIEW stays open (77329.50) |
-| 5 | Reconciliation | **2** | `07_q11_reconcile.txt`, `sql/11_reconcile.sql` | Every event ID OK, matched **by ID** with a FULL OUTER JOIN (so EXTRA is possible), counting distinct outcomes (a Firehose re-delivery is not a false OVERLAP). After the replay: received 2, still 1 decision each. DLQ dispositions in `12_queues_dlq.txt` (all 0) |
-| 6 | Traceability | **2** | `03_trace_run.txt` (64 rows: run + replay), `04_trace_pnr_KT9YF9.txt`, `05_trace_pnr_6MBA97.txt` | One prefix `darshan-d10-001` finds m4 (`-batch`), m5 (`-job`) and m8 (`-<PNR>`); a scored PNR shows `inference.scored`, the review PNR shows why it is not scored (R-HIGHVALUE). The thin batch side is discussed in the trace note |
-| 7 | Failure paths | **1** | `12_queues_dlq.txt` (every DLQ 0 visible / 0 in flight) | **Concede:** no poison event, no R-NOMODEL in the Day 10 run. Poison → DLQ → trail 7/7 and the DLQ alarm OK → ALARM were shown on Day 7 (`day7/queries/dead_letter_trail.query` on `day7-darshan`), not packaged here |
-| 8 | Observability | **1** | `02_alarms.txt` (3 alarms: `dlq-not-empty`, `oldest-message-age`, `queue-depth`, all OK) | **Concede:** my Day 9 branch was not pushed, so no runbook lines or threshold rationale are on GitHub (backlog #4). The 3 a.m. alarm and its runbook are answered in the Q&A below |
-| 9 | Security | **1** | `16_decider_logs_contract.txt` (CONFORMANT: no PII in logs), decision record keys in `03_trace_run.txt` / trace note (no names, no emails), masked PNR on the review inbox | No PII in logs or decisions. **Concede:** the estate still uses AWS-managed `AWSLambdaBasicExecutionRole` (`logs:*` on `Resource: "*"`) and `AmazonECSTaskExecutionRolePolicy`: backlog #3, my top fix |
-| 10 | Cost | **1** | Lab 5 cleanup: `cleanup_day10.sh darshan` → m10, m4, m5, m8 deleted, the left-overs check printed nothing; m4 log retention 14 days; Athena workgroup 100 MB cut-off (scans ≤ 3.7 KB each in `07`-`11`) | Nothing left running. **Concede:** the Day 9 WATCH lines are not on my branch (backlog #4) |
-| 11 | HITL | **2** | `13_review_inbox.txt`, `11_q15_open_reviews.txt` | MANUAL_REVIEW reached the reviewer channel: subscription filter `{"decision":["MANUAL_REVIEW"]}`, 6 published, **1 delivered to the review inbox at 10:59 UTC**, read once by `inbox.py`. q15 lists the open review with its correlation_id |
-| 12 | AI use | **2** | The AI-use log below; `day7/design/m7-lab1-darshan.md` on branch `day7-darshan` ("what the assistant got wrong") | Prompts kept (the course prompt files, run through Devin) and the AI outputs I rejected, with why, listed below |
+| 1 | Correctness and scope | **2** | `15_golden_day8.txt` (decide 24/24, risk 23/23, decider 35/35), `14_determinism.txt` (3/3), `01_env.txt` | All tests pass, and I state clearly what is seeded and what is projected (trace note, minute 0-1, backlog items 1 and 2) |
+| 2 | Idempotency | **2** | `06_trace_replay_111637.txt`, `darshan-d10-001-replay-111637.json`, `replay.py` | I waited until all 6 replayed events had an outcome before checking. I compared hashes, not counts, so even a small change inside an item would have shown up |
+| 3 | Ordering | **1** | `replay.py` (`MessageGroupId = PNR`), the stale cases in the 24 golden tests | The FIFO group is the PNR. But I didn't send a late event in the Day 10 run, so R-STALE is only proven by tests here. I did show it live on Day 7, but those run files aren't in git |
+| 4 | Money | **2** | `08_q12_over_refund.txt`, `09_q13_settlement.txt`, `10_q14_settlement_totals.txt`, `sql/13_settlement.sql` | Decimal everywhere, 0 over-refunds, totals match to the cent, only APPROVE is deducted and the review stays open |
+| 5 | Reconciliation | **2** | `07_q11_reconcile.txt`, `sql/11_reconcile.sql`, `12_queues_dlq.txt` | Matched by event_id with a full outer join, so an extra decision would show up too. I count distinct outcomes, so a duplicate Firehose delivery isn't reported as a double decision |
+| 6 | Traceability | **2** | `03_trace_run.txt` (64 lines: the run plus its replay), `04_trace_pnr_KT9YF9.txt`, `05_trace_pnr_6MBA97.txt` | One prefix finds all three services. For an approved ticket you can see the model call; for the review ticket you can see why there isn't one |
+| 7 | Failure paths | **1** | `12_queues_dlq.txt` (all DLQs empty) | I didn't send a poison event or test the model timeout today. I did the poison → DLQ → trail exercise on Day 7 (branch `day7-darshan`), but it's not packaged here |
+| 8 | Observability | **1** | `02_alarms.txt` (3 alarms, all OK) | The alarms exist, but I never pushed my Day 9 branch, so the runbook and the reasons for the thresholds aren't on GitHub (backlog #4) |
+| 9 | Security | **1** | `16_decider_logs_contract.txt` (logs CONFORMANT), decision records, masked PNR in the inbox | No personal data in logs or decisions. But the managed policies `AWSLambdaBasicExecutionRole` and `AmazonECSTaskExecutionRolePolicy` are still there. That's my first fix (backlog #3) |
+| 10 | Cost | **1** | Lab 5 cleanup (all four stacks deleted, nothing left over), 14-day log retention, Athena 100 MB limit | Nothing is left running, but my Day 9 cost decisions aren't on the branch (backlog #4) |
+| 11 | HITL | **2** | `13_review_inbox.txt`, `11_q15_open_reviews.txt` | The review inbox only receives MANUAL_REVIEW decisions, and the metrics show one message arrived at 10:59 UTC. The open-reviews query lists it with its correlation_id |
+| 12 | AI use | **2** | The AI-use log below, and `day7/design/m7-lab1-darshan.md` on branch `day7-darshan` | I worked with an assistant (Devin) on the course prompts. Below are the outputs I didn't accept and why |
 
-**Self-score: 19 / 24** (eight 2s, four 1s) · **Verdict I'd defend:** ready after fixes. The four 1s are honest gaps,
-not hidden ones: two are evidence I produced on earlier days but didn't package (rows 3, 7), two are real fixes in
-my backlog (rows 8-10 Day 9, row 9 managed policies).
+**My total: 19 / 24.** I'd call it *ready after fixes*. Two of my 1s are things I did on earlier days but didn't
+package today (rows 3 and 7). The others are real gaps I've put in my backlog (Day 9 for rows 8 and 10, the managed
+policies for row 9).
 
-### AI-use log (row 12): what the assistant produced that I rejected or corrected
+### AI-use log: what the assistant got wrong and how I caught it
 
-| # | AI output | What was wrong | How it was caught | What replaced it |
+| # | What the assistant produced | What was wrong | How I caught it | What I used instead |
 |---|---|---|---|---|
-| 1 | CloudWatch filter `{ $.correlation_id = "darshan-d10-001-*" }` to count decisions | Returned **0 of 6** with no error: a silent false negative | A second, independent check (plain-text filter + paginating `filter_log_events`) found all 6 | The paginated check; the lesson: never trust a query that can return "nothing" without a positive control |
-| 2 | Day 6 consumer: a lambda as the Powertools record handler | Powertools calls it as `record_handler(record=...)`: every record failed (5/14 tests) | The test suite | A named `_record_handler(record)`, 14/14 |
-| 3 | `collect_artifacts.py` v1 ran `bash` | On Windows that is WSL's bash: the env step "passed" with garbage output (exit 0) | I read the artifact instead of trusting the exit code | Git Bash by full path; any stderr on a bash step counts as FAILED |
-| 4 | Evidence step `inbox.py` | It DELETES what it prints, so collecting evidence consumed the evidence | The second collection showed 0 messages | A read-only proof: subscription filter + SNS / SQS CloudWatch metrics |
-| 5 | Day 7 Lab 1 sketch of the Orchestrator | Unverified Step Functions error name for the DynamoDB transaction catch; no dollar figure for A | My own review against the docs | Recorded in `day7/design/m7-lab1-darshan.md` (branch `day7-darshan`); three AWS claims checked against the docs and found correct |
+| 1 | A CloudWatch filter `{ $.correlation_id = "darshan-d10-001-*" }` to count decisions | Returned 0 of 6 without any error | Checked a second way (plain-text filter, all pages) and found all 6 | The second check. Lesson: an empty result needs a positive control |
+| 2 | Day 6: a lambda passed as the Powertools record handler | Powertools calls it as `record_handler(record=...)`, so every record failed (5/14 tests) | The tests | A named function `_record_handler(record)`: 14/14 |
+| 3 | The first version of `collect_artifacts.py` called `bash` | On Windows that started WSL's bash, which printed garbage but still exited 0 | I read the output file instead of trusting the exit code | Git Bash by full path, and any error output from a bash step now counts as a failure |
+| 4 | Using `inbox.py` as an evidence step | It deletes the messages it prints, so collecting the evidence used it up | The second collection showed 0 messages | Proof that doesn't delete anything: the subscription filter plus SNS / SQS metrics |
+| 5 | The Day 7 Orchestrator sketch | The DynamoDB error name in its retry rule wasn't checked, and it gave no cost figure for the other option | My own review against the AWS docs | Written up in `day7/design/m7-lab1-darshan.md` (branch `day7-darshan`); the three AWS facts I checked were correct |
