@@ -1,0 +1,29 @@
+-- R4: projected settlement in total, per currency (never add INR to USD).
+-- gross = fares issued; refunds = APPROVED refunds; net = gross - refunds; awaiting review = MANUAL_REVIEW, still open.
+WITH issued AS (
+  SELECT ticket_number, currency, fare_amount
+  FROM curated_tickets
+  WHERE airline_code = 'AI'
+    AND source_key LIKE '%_{run}.csv'
+),
+decided AS (
+  SELECT ticket_number,
+         max_by(decision, cancellation_timestamp)                             AS decision,
+         max_by(CAST(refund_amount AS DECIMAL(12,2)), cancellation_timestamp) AS refund_amount
+  FROM decisions
+  WHERE correlation_id LIKE '{run}-%'
+  GROUP BY ticket_number
+)
+SELECT i.currency,
+       count(*)                                                                      AS tickets,
+       sum(i.fare_amount)                                                            AS gross_issued,
+       sum(CASE WHEN d.decision = 'APPROVE' THEN d.refund_amount ELSE 0 END)         AS approved_refunds,
+       sum(i.fare_amount)
+         - sum(CASE WHEN d.decision = 'APPROVE' THEN d.refund_amount ELSE 0 END)     AS projected_net,
+       count_if(d.decision = 'MANUAL_REVIEW')                                        AS reviews_open,
+       sum(CASE WHEN d.decision = 'MANUAL_REVIEW' THEN d.refund_amount ELSE 0 END)   AS awaiting_review,
+       count_if(d.decision IS NULL)                                                  AS not_cancelled
+FROM issued i
+LEFT JOIN decided d ON d.ticket_number = i.ticket_number
+GROUP BY i.currency
+ORDER BY i.currency
