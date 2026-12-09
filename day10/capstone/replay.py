@@ -66,10 +66,13 @@ def table_fingerprint(ddb, table):
 
 
 def prefix_fingerprint(s3, bucket, prefix):
-    """Every object under the prefix: key, ETag and size. A new decision file, or a rewritten one, changes it."""
+    """Every object under the prefix: key, size and the sha256 of its CONTENT (downloaded), not just the ETag, so a
+    new decision file, a rewritten one or one with the same size but different bytes all change the fingerprint."""
     objs = []
     for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
-        objs += [f"{o['Key']}|{o['ETag']}|{o['Size']}" for o in page.get("Contents", [])]
+        for o in page.get("Contents", []):
+            body = s3.get_object(Bucket=bucket, Key=o["Key"])["Body"].read()
+            objs.append(f"{o['Key']}|{o['Size']}|{hashlib.sha256(body).hexdigest()}")
     return {"count": len(objs), "sha256": _sha(objs)}
 
 
