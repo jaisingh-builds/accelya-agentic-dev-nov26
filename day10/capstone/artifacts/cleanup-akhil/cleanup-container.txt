@@ -1,0 +1,9 @@
+Emptying s3://accelya-m5-akhil-<account> ...
+Deleting stack accelya-m5-akhil (about 2 minutes) ...
+	- Deleting Cloudformation stack accelya-m5-akhil
+
+Warning: Cannot resolve s3 bucket information from command options , local config file or cloudformation template. Please use --s3-bucket next time and delete s3 files manually if required.
+
+Deleted successfully
+Left-overs check (should print nothing):
+Done.

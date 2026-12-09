@@ -1,0 +1,16 @@
+{
+  "captured_at": "2026-12-09T14:35:09.804311+00:00",
+  "status": "VERIFIED_ABSENT",
+  "authorization": "Participant explicitly approved estate/data deletion after being asked; no local git checkout was run",
+  "cleanup_command": "bash day10/scripts/cleanup_day10.sh akhil",
+  "verification_command": "python day10/capstone/verify_cleanup.py --phase after --archive",
+  "scope_note": "Owned m4/m5/m8/m9/m10 estate in us-east-1; m9 was absent before deletion. Shared SAM bootstrap infrastructure and unrelated course branches/files are outside this scope.",
+  "source_sha256": "649b4841de60f4761bc1c39a9462720269e31759bd7950fddb7ca1d02b84a25a",
+  "files": {
+    "before.json": "93d24e7ef40e50d1be56496a11b5f88307cf39366f61d5d6c5fab82cedefeab0",
+    "after.json": "c112d6a8e888db3b3ed895cbbce805d003c5ec95783f8e9d778e5a3afeee9ff8",
+    "cleanup-batch.txt": "dbcc9d1e7f925448f9d55c04161b0eb49de168620eae1c68edcc12c98fcf6ab2",
+    "cleanup-container.txt": "4684980af6b417a055d457d5e1347f19f77a34d395373c62fa26fbcdfb6f2d5c",
+    "cleanup-events.txt": "77fc33bcd7e4af987c6a1d36f29ad4e749ac789cb49561f885fb8481c4cd13f2"
+  }
+}

@@ -1,0 +1,9 @@
+Emptying s3://accelya-m4-akhil-<account> ...
+Deleting stack accelya-m4-akhil ...
+	- Deleting S3 object with key 9480216eb2b65fc21ad33c7a938a37ea
+	- Deleting S3 object with key d01e53145fb6874ca2ba24acd3cbc77e.template
+	- Deleting Cloudformation stack accelya-m4-akhil
+
+Deleted successfully
+Left-overs check (should print nothing):
+Done.

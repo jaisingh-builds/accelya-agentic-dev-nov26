@@ -1,0 +1,59 @@
+{
+  "phase": "after",
+  "captured_at": "2026-12-09T14:34:25.098368+00:00",
+  "profile": "accelya",
+  "region": "us-east-1",
+  "account_matches_expected": true,
+  "scope": [
+    "accelya-m4-akhil",
+    "accelya-m5-akhil",
+    "accelya-m8-akhil",
+    "accelya-m9-akhil",
+    "accelya-m10-akhil"
+  ],
+  "resources": {
+    "active_stacks": [],
+    "buckets": [],
+    "functions": [],
+    "tables": [],
+    "topics": [],
+    "queues_accelya-m4-akhil": [],
+    "queues_accelya-m5-akhil": [],
+    "queues_accelya-m8-akhil": [],
+    "queues_accelya-m9-akhil": [],
+    "queues_accelya-m10-akhil": [],
+    "log_groups": [],
+    "roles": [],
+    "customer_policies": [],
+    "endpoints": [],
+    "endpoint_configs": [],
+    "models": [],
+    "build_projects": [],
+    "repositories": [],
+    "clusters": [],
+    "active_task_definitions": [],
+    "glue_databases": [],
+    "workgroups": [],
+    "alarms": [],
+    "dashboards": [],
+    "event_rules": [],
+    "apis": [],
+    "delivery_streams": [],
+    "vpcs": [],
+    "security_groups": [],
+    "network_interfaces": []
+  },
+  "errors": {},
+  "linked_sagemaker": {
+    "endpoints": [
+      "accelya-m8-akhil-refund-risk"
+    ],
+    "endpoint_configs": [
+      "RiskEndpointConfig-jZOavEKiXgWq"
+    ],
+    "models": [
+      "RiskModel-RDP1bOyfljQy"
+    ]
+  },
+  "verified_absent": true
+}

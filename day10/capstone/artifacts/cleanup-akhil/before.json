@@ -1,0 +1,133 @@
+{
+  "phase": "before",
+  "captured_at": "2026-12-09T14:27:19.215480+00:00",
+  "profile": "accelya",
+  "region": "us-east-1",
+  "account_matches_expected": true,
+  "scope": [
+    "accelya-m4-akhil",
+    "accelya-m5-akhil",
+    "accelya-m8-akhil",
+    "accelya-m9-akhil",
+    "accelya-m10-akhil"
+  ],
+  "resources": {
+    "active_stacks": [
+      "accelya-m10-akhil",
+      "accelya-m4-akhil",
+      "accelya-m5-akhil",
+      "accelya-m8-akhil"
+    ],
+    "buckets": [
+      "accelya-m4-akhil-<account>",
+      "accelya-m5-akhil-<account>",
+      "accelya-m8-akhil-refund-data-<account>"
+    ],
+    "functions": [
+      "accelya-m4-akhil-processor",
+      "accelya-m8-akhil-refund-decider"
+    ],
+    "tables": [
+      "accelya-m8-akhil-refund-idempotency",
+      "accelya-m8-akhil-ticket-state"
+    ],
+    "topics": [
+      "arn:aws:sns:us-east-1:<account>:accelya-m8-akhil-ops-alerts",
+      "arn:aws:sns:us-east-1:<account>:accelya-m8-akhil-refund-notifications"
+    ],
+    "queues_accelya-m4-akhil": [
+      "https://sqs.us-east-1.amazonaws.com/<account>/accelya-m4-akhil-processor-dlq"
+    ],
+    "queues_accelya-m5-akhil": [],
+    "queues_accelya-m8-akhil": [
+      "https://sqs.us-east-1.amazonaws.com/<account>/accelya-m8-akhil-ops-inbox",
+      "https://sqs.us-east-1.amazonaws.com/<account>/accelya-m8-akhil-refund-events-dlq.fifo",
+      "https://sqs.us-east-1.amazonaws.com/<account>/accelya-m8-akhil-refund-events.fifo",
+      "https://sqs.us-east-1.amazonaws.com/<account>/accelya-m8-akhil-review-inbox"
+    ],
+    "queues_accelya-m9-akhil": [],
+    "queues_accelya-m10-akhil": [],
+    "log_groups": [
+      "/aws/codebuild/accelya-m5-akhil-imagebuild",
+      "/aws/lambda/accelya-m4-akhil-processor",
+      "/aws/lambda/accelya-m8-akhil-refund-decider",
+      "/aws/sagemaker/Endpoints/accelya-m8-akhil-refund-risk",
+      "/ecs/accelya-m5-akhil-enrich"
+    ],
+    "roles": [
+      "accelya-m4-akhil-processor-role",
+      "accelya-m5-akhil-build-role",
+      "accelya-m5-akhil-exec-role",
+      "accelya-m5-akhil-task-role",
+      "accelya-m8-akhil-RefundDeciderRole-DSr9ZinOcjnP",
+      "accelya-m8-akhil-api-sqs-role",
+      "accelya-m8-akhil-firehose-role",
+      "accelya-m8-akhil-sagemaker-role"
+    ],
+    "customer_policies": [],
+    "endpoints": [
+      "accelya-m8-akhil-refund-risk"
+    ],
+    "endpoint_configs": [
+      "RiskEndpointConfig-jZOavEKiXgWq"
+    ],
+    "models": [
+      "RiskModel-RDP1bOyfljQy"
+    ],
+    "build_projects": [
+      "accelya-m5-akhil-imagebuild"
+    ],
+    "repositories": [
+      "accelya-m5-akhil-enrich"
+    ],
+    "clusters": [
+      "arn:aws:ecs:us-east-1:<account>:cluster/accelya-m5-akhil"
+    ],
+    "active_task_definitions": [
+      "arn:aws:ecs:us-east-1:<account>:task-definition/accelya-m5-akhil-enrich:1"
+    ],
+    "glue_databases": [
+      "accelya_m10_akhil",
+      "accelya_m5_akhil"
+    ],
+    "workgroups": [
+      "accelya-m10-akhil",
+      "accelya-m5-akhil"
+    ],
+    "alarms": [
+      "accelya-m8-akhil-dlq-not-empty",
+      "accelya-m8-akhil-oldest-message-age",
+      "accelya-m8-akhil-queue-depth"
+    ],
+    "dashboards": [],
+    "event_rules": [],
+    "apis": [
+      "accelya-m8-akhil-refund-api"
+    ],
+    "delivery_streams": [
+      "accelya-m8-akhil-refund-archive",
+      "accelya-m8-akhil-refund-decisions",
+      "accelya-m8-akhil-refund-inference"
+    ],
+    "vpcs": [
+      "vpc-088668ff31ebde8e5"
+    ],
+    "security_groups": [
+      "sg-07fab3d5cf2be76f5"
+    ],
+    "network_interfaces": []
+  },
+  "errors": {},
+  "linked_sagemaker": {
+    "endpoints": [
+      "accelya-m8-akhil-refund-risk"
+    ],
+    "endpoint_configs": [
+      "RiskEndpointConfig-jZOavEKiXgWq"
+    ],
+    "models": [
+      "RiskModel-RDP1bOyfljQy"
+    ]
+  },
+  "verified_absent": false
+}

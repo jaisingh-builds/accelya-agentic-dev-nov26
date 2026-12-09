@@ -139,3 +139,26 @@ What changes during replay: raw archive receipts and operational logs grow, inte
 not downstream refund state. Notifications are not part of this fingerprint; no new decisions were emitted in this run.
 Live evidence is time-bound by sandbox lifetime; query IDs, trace times, fingerprints and commands are preserved here.
 The integration's local `day10/runs/` artifacts are git-ignored; no credentials or producer contact payloads are committed.
+
+## Lab 5 · authorized cleanup
+
+On 2026-12-09, after the participant explicitly approved estate/data deletion and verified evidence had been pushed
+in `1aac8ca`, ran `bash day10/scripts/cleanup_day10.sh akhil` using profile `accelya`, region `us-east-1`, in the verified
+original sandbox. The command completed with exit 0; its left-overs check printed no remaining resources.
+
+Independent read-only inventory checks confirm absence of the owned m4/m5/m8/m9/m10 active stacks and checked resources:
+course S3 buckets/data, Lambda functions/log groups, DynamoDB tables, SQS queues (including the synthetic poison/DLQ),
+SNS topics, API, Firehose delivery streams, SageMaker endpoint/config/model, ECR repository, CodeBuild project, active
+ECS task definitions/cluster, Glue databases, Athena workgroups, IAM roles/customer policies, alarms/dashboards/rules,
+and stack-tagged VPC/security-group/network-interface resources. The model/config were tracked by CloudFormation IDs
+as well as prefixes because their generated names did not start with the learner prefix. The m9 stack was absent before
+cleanup, not newly deleted. Successful API inventories returned no errors; see exact capture timestamps in `after.json`.
+
+Evidence: `day10/capstone/artifacts/cleanup-akhil/before.json`, `after.json`, the three sanitized cleanup logs and
+`MANIFEST.json` with SHA256 checksums. `day10/capstone/verify_cleanup.py --phase after --archive` reproduces the check
+while the sandbox credentials remain available (`EXPECTED_AWS_ACCOUNT` must be set to the verified sandbox account).
+
+Live demonstration commands in this document are now historical: the estate no longer exists. Committed run evidence
+and the take-home readiness assessment remain in GitHub. Shared SAM bootstrap infrastructure and unrelated learner
+resources were not targeted. The lab's local `git checkout -- day4 day5 day8` was deliberately not run, preserving the
+participant's working copies. Production roadmap gaps remain distinct from completion of the GitHub-assessed labs.
