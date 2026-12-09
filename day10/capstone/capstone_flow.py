@@ -70,6 +70,15 @@ STORIES = [
 ]
 
 
+def decider_log_group():
+    """The decider's log group, from L (the template's name). Not $LG: Git Bash rewrites a value starting with '/'
+    into a Windows path (C:/Program Files/Git/aws/...) when it starts a Windows python."""
+    if os.environ.get("L"):
+        return f"/aws/lambda/accelya-m8-{os.environ['L']}-refund-decider"
+    lg = os.environ.get("LG", "")
+    return lg[lg.find("/aws/"):] if "/aws/" in lg else lg
+
+
 def say(step, msg):
     print(f"[{step}] {msg}", flush=True)
 
@@ -367,8 +376,8 @@ def main():
             say("m6", "WARNING: not every POST was queued; those PNRs will show NO OUTCOME")
     since = p["steps"]["posted"]["at_ms"] - 60_000
     cids = {t["correlation_id"] for t in p["tickets"]}
-    say("m8", f"waiting up to {a.timeout} s for {len(cids)} decisions in {os.environ['LG']}")
-    got = outcomes(os.environ["LG"], cids, since, a.timeout)
+    say("m8", f"waiting up to {a.timeout} s for {len(cids)} decisions in {decider_log_group()}")
+    got = outcomes(decider_log_group(), cids, since, a.timeout)
 
     ok = 0
     print(f"\n  {'story':<9} {'PNR':<6} {'expected':<28} {'actual (decider log)':<40} match")

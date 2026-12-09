@@ -42,6 +42,15 @@ TERMINAL = {"refund.decided", "refund.duplicate_skipped", "refund.reemitted", "r
 FIREHOSE_BUFFER_S = 90                                # 60 s buffer + margin
 
 
+def decider_log_group():
+    """The decider's log group, from L (the template's name). Not $LG: Git Bash rewrites a value starting with '/'
+    into a Windows path (C:/Program Files/Git/aws/...) when it starts a Windows python."""
+    if os.environ.get("L"):
+        return f"/aws/lambda/accelya-m8-{os.environ['L']}-refund-decider"
+    lg = os.environ.get("LG", "")
+    return lg[lg.find("/aws/"):] if "/aws/" in lg else lg
+
+
 def say(step, msg):
     print(f"[{step}] {msg}", flush=True)
 
@@ -140,7 +149,7 @@ def outcomes(cids, prefix, since_ms, timeout_s):
     logs, deadline = boto3.client("logs"), time.time() + timeout_s
     while True:
         seen = {}
-        kw = {"logGroupName": os.environ["LG"], "startTime": since_ms,
+        kw = {"logGroupName": decider_log_group(), "startTime": since_ms,
               "filterPattern": f'{{ $.correlation_id = "{prefix}*" }}'}
         for page in logs.get_paginator("filter_log_events").paginate(**kw):
             for ev in page.get("events", []):

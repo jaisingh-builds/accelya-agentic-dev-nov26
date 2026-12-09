@@ -1,0 +1,191 @@
+{
+ "run": "shoaib-d10-001",
+ "business_date": "2026-12-09",
+ "file": "ticket_issue_AI_2026-12-09_shoaib-d10-001.csv",
+ "created": "2026-12-09T17:57:10+00:00",
+ "steps": {
+  "module5": "2026-12-09T17:58:23+00:00",
+  "posted": {
+   "at_ms": 1796839113779,
+   "http": {
+    "200": 6
+   }
+  }
+ },
+ "tickets": [
+  {
+   "story": "flex",
+   "pnr": "NK4N4M",
+   "ticket_number": "098-7700000108",
+   "fare_class": "M",
+   "event_id": "shoaib-d10-001-NK4N4M",
+   "correlation_id": "shoaib-d10-001-NK4N4M",
+   "expect": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-FLEX",
+    "model": "auto_approve"
+   },
+   "event": {
+    "event_id": "shoaib-d10-001-NK4N4M",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "NK4N4M",
+    "ticket_number": "098-7700000108",
+    "airline_code": "AI",
+    "fare_class": "M",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-17",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "4794.99",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-12-09T17:57:10Z"
+   }
+  },
+  {
+   "story": "flex2",
+   "pnr": "Y44BZN",
+   "ticket_number": "098-7700000088",
+   "fare_class": "B",
+   "event_id": "shoaib-d10-001-Y44BZN",
+   "correlation_id": "shoaib-d10-001-Y44BZN",
+   "expect": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-FLEX",
+    "model": "auto_approve"
+   },
+   "event": {
+    "event_id": "shoaib-d10-001-Y44BZN",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "Y44BZN",
+    "ticket_number": "098-7700000088",
+    "airline_code": "AI",
+    "fare_class": "B",
+    "od_pair": "BLR-DEL",
+    "journey_date": "2026-12-18",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "4096.99",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-12-09T17:57:10Z"
+   }
+  },
+  {
+   "story": "saver",
+   "pnr": "FVN9PF",
+   "ticket_number": "098-7700000142",
+   "fare_class": "Q",
+   "event_id": "shoaib-d10-001-FVN9PF",
+   "correlation_id": "shoaib-d10-001-FVN9PF",
+   "expect": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-SAVER",
+    "model": "auto_approve"
+   },
+   "event": {
+    "event_id": "shoaib-d10-001-FVN9PF",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "FVN9PF",
+    "ticket_number": "098-7700000142",
+    "airline_code": "AI",
+    "fare_class": "Q",
+    "od_pair": "BOM-BLR",
+    "journey_date": "2026-12-18",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "3458.00",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-12-09T17:57:10Z"
+   }
+  },
+  {
+   "story": "business",
+   "pnr": "KRC9ZG",
+   "ticket_number": "098-7700000165",
+   "fare_class": "J",
+   "event_id": "shoaib-d10-001-KRC9ZG",
+   "correlation_id": "shoaib-d10-001-KRC9ZG",
+   "expect": {
+    "decision": "APPROVE",
+    "refund_rule_id": "R-BUSINESS",
+    "model": "auto_approve"
+   },
+   "event": {
+    "event_id": "shoaib-d10-001-KRC9ZG",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "KRC9ZG",
+    "ticket_number": "098-7700000165",
+    "airline_code": "AI",
+    "fare_class": "J",
+    "od_pair": "BOM-DEL",
+    "journey_date": "2026-12-16",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "40233.25",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-12-09T17:57:10Z"
+   }
+  },
+  {
+   "story": "highvalue",
+   "pnr": "KT9YF9",
+   "ticket_number": "098-7700000162",
+   "fare_class": "J",
+   "event_id": "shoaib-d10-001-KT9YF9",
+   "correlation_id": "shoaib-d10-001-KT9YF9",
+   "expect": {
+    "decision": "MANUAL_REVIEW",
+    "refund_rule_id": "R-HIGHVALUE",
+    "model": "not scored"
+   },
+   "event": {
+    "event_id": "shoaib-d10-001-KT9YF9",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "KT9YF9",
+    "ticket_number": "098-7700000162",
+    "airline_code": "AI",
+    "fare_class": "J",
+    "od_pair": "BOM-BLR",
+    "journey_date": "2026-12-24",
+    "departure_status": "scheduled",
+    "no_show_flag": false,
+    "fare_amount": "77329.50",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-12-09T17:57:10Z"
+   }
+  },
+  {
+   "story": "noshow",
+   "pnr": "6G593V",
+   "ticket_number": "098-7700000036",
+   "fare_class": "K",
+   "event_id": "shoaib-d10-001-6G593V",
+   "correlation_id": "shoaib-d10-001-6G593V",
+   "expect": {
+    "decision": "REJECT",
+    "refund_rule_id": "R-NOSHOW",
+    "model": "not scored"
+   },
+   "event": {
+    "event_id": "shoaib-d10-001-6G593V",
+    "event_type": "cancellation",
+    "schema_version": "1.0",
+    "pnr": "6G593V",
+    "ticket_number": "098-7700000036",
+    "airline_code": "AI",
+    "fare_class": "K",
+    "od_pair": "CCU-BOM",
+    "journey_date": "2026-12-16",
+    "departure_status": "scheduled",
+    "no_show_flag": true,
+    "fare_amount": "8289.50",
+    "currency": "INR",
+    "cancellation_timestamp": "2026-12-09T17:57:10Z"
+   }
+  }
+ ]
+}

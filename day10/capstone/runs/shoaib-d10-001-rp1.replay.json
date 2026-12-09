@@ -1,0 +1,118 @@
+{
+ "run": "shoaib-d10-001",
+ "tag": "rp1",
+ "sent": [
+  {
+   "event_id": "shoaib-d10-001-NK4N4M",
+   "pnr": "NK4N4M",
+   "correlation_id": "shoaib-d10-001-rp1-NK4N4M",
+   "message_id": "2dcce178-51e6-4ce8-bc16-af7118036f4b"
+  },
+  {
+   "event_id": "shoaib-d10-001-Y44BZN",
+   "pnr": "Y44BZN",
+   "correlation_id": "shoaib-d10-001-rp1-Y44BZN",
+   "message_id": "6411493f-6132-4ed5-8b4a-00f689948bdb"
+  },
+  {
+   "event_id": "shoaib-d10-001-FVN9PF",
+   "pnr": "FVN9PF",
+   "correlation_id": "shoaib-d10-001-rp1-FVN9PF",
+   "message_id": "7e99bb7c-5b4b-4c62-bb21-3c060917dbd4"
+  },
+  {
+   "event_id": "shoaib-d10-001-KRC9ZG",
+   "pnr": "KRC9ZG",
+   "correlation_id": "shoaib-d10-001-rp1-KRC9ZG",
+   "message_id": "a7c56f36-8d82-4663-92ce-684efaf98111"
+  },
+  {
+   "event_id": "shoaib-d10-001-KT9YF9",
+   "pnr": "KT9YF9",
+   "correlation_id": "shoaib-d10-001-rp1-KT9YF9",
+   "message_id": "3deb62c5-b0da-48fb-9984-21c6968d42a8"
+  },
+  {
+   "event_id": "shoaib-d10-001-6G593V",
+   "pnr": "6G593V",
+   "correlation_id": "shoaib-d10-001-rp1-6G593V",
+   "message_id": "fc7d8f26-0b4e-48a4-8d2a-a258e675bc66"
+  }
+ ],
+ "outcomes": {
+  "shoaib-d10-001-rp1-6G593V": [
+   "refund.duplicate_skipped"
+  ],
+  "shoaib-d10-001-rp1-FVN9PF": [
+   "refund.duplicate_skipped"
+  ],
+  "shoaib-d10-001-rp1-KRC9ZG": [
+   "refund.duplicate_skipped"
+  ],
+  "shoaib-d10-001-rp1-KT9YF9": [
+   "refund.duplicate_skipped"
+  ],
+  "shoaib-d10-001-rp1-NK4N4M": [
+   "refund.duplicate_skipped"
+  ],
+  "shoaib-d10-001-rp1-Y44BZN": [
+   "refund.duplicate_skipped"
+  ]
+ },
+ "before": {
+  "idempotency": {
+   "count": 6,
+   "sha256": "296ce65e37be0835784a39244f5743bb9f611e13e90eb8fb0512ffa2be8f91e3",
+   "not_emitted": []
+  },
+  "tickets": {
+   "count": 6,
+   "sha256": "7e4cfc0c89ce464733e32e98db45a8089f49577f27ba7dd3f15328b107315f6e",
+   "states": {
+    "098-7700000036": "CLOSED",
+    "098-7700000088": "REFUNDED",
+    "098-7700000108": "REFUNDED",
+    "098-7700000142": "REFUNDED",
+    "098-7700000162": "REVIEW",
+    "098-7700000165": "REFUNDED"
+   }
+  },
+  "decisions": {
+   "lines": 6,
+   "distinct_event_ids": 6,
+   "sha256": "8ab98d9e3461cdf758082343fb5255b6d3b5230edcb0f09e0d0f068ef62555bb",
+   "missing": []
+  }
+ },
+ "after": {
+  "idempotency": {
+   "count": 6,
+   "sha256": "296ce65e37be0835784a39244f5743bb9f611e13e90eb8fb0512ffa2be8f91e3",
+   "not_emitted": []
+  },
+  "tickets": {
+   "count": 6,
+   "sha256": "7e4cfc0c89ce464733e32e98db45a8089f49577f27ba7dd3f15328b107315f6e",
+   "states": {
+    "098-7700000036": "CLOSED",
+    "098-7700000088": "REFUNDED",
+    "098-7700000108": "REFUNDED",
+    "098-7700000142": "REFUNDED",
+    "098-7700000162": "REVIEW",
+    "098-7700000165": "REFUNDED"
+   }
+  },
+  "decisions": {
+   "lines": 6,
+   "distinct_event_ids": 6,
+   "sha256": "8ab98d9e3461cdf758082343fb5255b6d3b5230edcb0f09e0d0f068ef62555bb",
+   "missing": []
+  }
+ },
+ "same": {
+  "idempotency": true,
+  "tickets": true,
+  "decisions": true
+ },
+ "verdict": "UNCHANGED"
+}
