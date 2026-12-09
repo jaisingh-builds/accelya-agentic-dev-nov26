@@ -13,7 +13,7 @@
 
 ---
 
-## 1. THE ONE-MINUTE STORY (Minute 0–1)
+
 
 ### What I will explain
 
@@ -57,7 +57,7 @@ I have clearly mentioned this limitation in my trace document. I have not hidden
 
 ---
 
-## 2. THE EVIDENCE (Minute 1–4)
+## 2. THE EVIDENCE 
 
 ### A. Tracking one ticket
 
@@ -125,204 +125,42 @@ The results confirm:
 - The idempotency table, ticket table and decision records remained unchanged.
 - Their counts and hashes were identical before and after replay.
 
-The determinism test also passed: **3 out of 3 tests**.
 
-This proves that replaying the same requests does not create duplicate decisions or change existing records.
 
 ---
 
-## 3. QUESTIONS REVIEWERS MAY ASK
-
-### Q1. How does your system prevent duplicate processing during replay?
-
-**Answer:**
-
-"The decider has a duplicate-checking step called Step 5b.
-
-It checks the event ID along with a hash of the request payload.
-
-If the same event ID and same request body are received again, the system identifies it as already processed and skips it.
-
-If the event ID is the same but the request body is different, the system returns `R-CONFLICT`.
-
-This prevents an existing record from being silently overwritten."
-
-### Q2. How do you prove that replay did not change anything?
-
-**Answer:**
-
-"I checked this in three different ways.
-
-1. First, I checked CloudWatch logs and confirmed that all six replayed events were marked as duplicates.
-2. Second, I compared the record counts and hashes of the idempotency table, ticket table and decision records before and after replay. They were identical.
-3. Third, I ran Query 11 again and confirmed that there were still six OK records and no overlapping decisions.
-
-So, I did not depend only on the replay message. I also checked the actual stored data."
-
-### Q3. What happens when a refund goes into MANUAL_REVIEW?
-
-**Answer:**
-
-"When a refund goes into manual review, no money is transferred or approved automatically.
-
-The decision record stores the refund amount and the reason for review.
-
-For example:
-- `R-HIGHVALUE`: The refund is above the INR 50,000 threshold.
-- `R-NOMODEL`: The model is unavailable.
-
-The settlement projection keeps this amount under awaiting review. It does not subtract it from the fare.
-
-A person must review and approve the refund.
-
-The model can hold a refund for review, but it cannot reject a refund."
-
-### Q4. How do you handle money calculations accurately?
-
-**Answer:**
-
-"I use Java/Python-style decimal-safe calculations through Python's `Decimal` class with `ROUND_HALF_UP`.
-
-I do not use floating-point calculations for money.
-
-The decision records store amounts as strings, and the Athena SQL queries use `DECIMAL(12,2)`.
-
-For example:
-
-5620.25 × 0.75 = 4215.1875.
-
-After rounding, the refund amount becomes INR 4215.19.
-
-This helps avoid common floating-point precision problems."
-
-### Q5. Who is allowed to send messages to the queue?
-
-**Answer:**
-
-"Normal API callers must have the API key. Requests come through API Gateway, which has a rate limit of 20 requests per second and a burst limit of 40.
-
-The queue is FIFO, and messages are grouped using the PNR.
-
-For my replay test, I used `replay.py` with my sandbox AWS credentials to send messages directly to the queue.
-
-This is currently an operator-level approach. Before production, it needs a separate IAM role and an audit record for every replay operation."
-
-### Q6. What does the 3 AM alarm mean?
-
-**Answer:**
-
-"The alarm is called `dlq-not-empty`.
-
-If a message fails five processing attempts and moves to the Dead Letter Queue, the alarm indicates that someone needs to investigate it.
-
-I would also monitor queue depth and the age of the oldest message. These values help identify processing problems early."
-
-### Q7. Why are most refunds going for manual review? Is this a bug?
-
-**Answer:**
-
-"No, it is not a bug.
-
-The model endpoint is unavailable in my sandbox. Instead of approving refunds without a model response, the system safely sends them for manual review.
-
-This is the expected fallback behaviour.
-
-However, it is not a healthy production situation. Before production, I need to complete the model integration and prepare enough manual-review capacity to handle a model outage."
-
-### Q8. Your first replay test showed NOT PROVEN. What happened?
-
-**Answer:**
-
-"The actual replay numbers were correct, but my verification code had a problem.
-
-It was treating the `batch.archived` event as an unexpected result. This event is actually part of the normal archive process in Step 5a.
-
-Also, the verification code could stop waiting before all duplicate events arrived.
-
-I corrected the verification logic and ran the test again from the same state.
-
-The replay then passed. The logs show 12 duplicate-skipped events across two replays of six events each.
-
-The main lesson was that the code used to verify a test also needs proper testing."
-
-### Q9. What could go wrong if you replay an event after a long time?
-
-**Answer:**
-
-"The idempotency records have a 90-day TTL.
-
-This means the system keeps the duplicate-checking information for 90 days.
-
-If someone replays an event after that record has expired, the system may process it again as a new event.
-
-So, the 90-day period is the replay safety window.
-
-Also, the lab CloudWatch logs are retained for only seven days. Therefore, log evidence may disappear much earlier than the stored records."
-
-### Q10. Which part of your system has the weakest tracking?
-
-**Answer:**
-
-"The batch-processing part has less detailed tracking compared to the decider.
-
-The S3 upload has one correlation ID, so the first three processing steps are tracked at the file or job level.
-
-The decider provides tracking for individual PNRs.
-
-The enrichment job also processes everything under the validated folder, so it uses a job-level ID.
-
-In the future, I would add PNR-level logging for quarantined and flagged records. I would avoid adding unnecessary logs for every successfully processed row."
-
-### Q11. What mistakes did AI or automation make during your work?
-
-**Answer:**
-
-"One issue was in the replay verification logic. The assistant-generated verification code gave an incorrect NOT PROVEN result.
-
-I checked the actual numbers and logs instead of blindly trusting the result. I found and corrected the issue in the verification code.
-
-Another issue happened during the first deployment.
-
-Three parallel deployments tried to create the SAM bucket at the same time in a new AWS account. This caused a conflict.
-
-I deployed again and recorded the required improvement in my backlog.
-
-My learning is that AI-generated code and automation results must always be verified using actual evidence."
-
----
-
-## 4. WHAT I WOULD IMPROVE BEFORE PRODUCTION (Minute 4–5)
+## 4. WHAT I WOULD IMPROVE BEFORE PRODUCTION 
 
 There are five major improvements I would make before moving this solution to production.
 
-**1. Complete the model integration**
+1. Complete the model integration
 
 I would configure a working model endpoint or a suitable alternative and run the complete capstone again.
 
 I would then compare how many refunds are approved, rejected or sent for manual review.
 
-**2. Prepare for manual-review capacity**
+2. Prepare for manual-review capacity
 
 I would define how many refunds the review team can handle during a model outage.
 
 I would also configure an alert if a review remains open for too long.
 
-**3. Secure the replay process**
+3. Secure the replay process
 
 I would create a separate IAM role for replay operations.
 
 Every replay should have an audit record, and the system should prevent unsafe replays after the 90-day limit.
 
-**4. Use actual business data**
+4. Use actual business data
 
 Currently, booking data is seeded and settlement is only projected.
 
 I would integrate real booking feeds and actual remittance matching.
 
-**5. Improve deployment and monitoring**
+5. Improve deployment and monitoring
 
 I would implement:
-- Multi-account deployment.
+
 - CI/CD pipelines instead of laptop-based deployment using long-term credentials.
 - Proper monitoring and service-level objectives (SLOs) for the complete money-processing flow.
 
@@ -332,20 +170,7 @@ I would implement:
 
 I will clearly explain the current limitations instead of presenting incomplete work as fully completed.
 
-**My current self-assessment is 14 out of 24.**
 
-The following items are still pending:
-
-1. Day 9 IAM fix (Part C) is not completed.
-2. Cost check (Part D) is not completed.
-3. Day 9 alarms are not deployed in the current AWS account.
-4. I have not tested a stale or out-of-order event in this run.
-
-**Testing limitations:**
-
-- The decision test suite (24/24) and risk test suite (23/23) were executed during Days 7–8. I did not rerun them today.
-- Only the determinism test (3/3) was rerun today.
-- The Poison Message to DLQ test was performed in an earlier sandbox account. I did not repeat it in the current account.
 
 **One more important clarification:**
 
@@ -409,11 +234,7 @@ python3 day10/tests/run_tests.py
 python3 day9/scripts/alarms.py
 ```
 
-### IMPORTANT
 
-Do not execute `cleanup_day10.sh` before the walkthrough or peer review.
-
-This script deletes the deployed stacks and the evidence required for the demonstration.
 
 ---
 
