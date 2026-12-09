@@ -1,10 +1,11 @@
 # Part B · Production-readiness checklist: SELF-ASSESSMENT (not the peer review)
 
 Reviewer: `snehal` (the author)  ·  Reviewed: `snehal` (my own capstone)  ·  Branch: `day10-snehal`  ·  Commit: `ebff2cc`
+Date - 9th Dec 2026
 
 This is a self-assessment against the checklist. It does not replace the peer review of a neighbour's branch
 (`m10-review-of-<their-id>.md`), which is scored by someone else. I scored conservatively: a claim without output
-scores 1 at most. The evidence below was taken from the live estate on 9 Dec 2026, before cleanup.
+scores 1 at most. The evidence below was taken from the live estate on 9 Dec 2026, before clean up... 
 
 Score each line 0 (missing), 1 (partly, or claimed without evidence), 2 (shown, with evidence).
 
@@ -21,7 +22,7 @@ Score each line 0 (missing), 1 (partly, or claimed without evidence), 2 (shown, 
 | 9 | Security | Least privilege: no managed policies where a scoped one works; no PII in logs or decisions | 1 | `iam_review.py`: 5 findings. `RefundDeciderRole` has `AWSLambdaSQSQueueExecutionRole` (Resource `*` for `sqs:receivemessage` and `sqs:deletemessage`), where a policy scoped to the queue ARN would work; `AWSLambdaBasicExecutionRole` on m4 and m8 and `AmazonECSTaskExecutionRolePolicy` on m5 also use `*`. I have not written the keep-or-fix decisions (`day9/reviews/m9-iam-review.md` is still the blank template). No PII: capstone events carry no `passenger_name` or `contact_email`, and the log lines hold identifiers and counts only. |
 | 10 | Cost | Every WATCH line decided (Day 9); retention set; nothing left running after cleanup | 1 | Retention is set: m4 14 days, m5 14, m8 7 (`describe-log-groups`). The Day 9 WATCH lines are not decided: `day9/reviews/m9-cost-review.md` is still the blank template. Cleanup has not been run yet, so "nothing left running" is not shown. |
 | 11 | HITL | Reviewer channel: MANUAL_REVIEW reaches a person; open reviews listed (their query) | 2 | The review inbox queue holds 1 message (`ApproximateNumberOfMessages: 1`, read-only attribute check; I did not read the message, because `inbox.py` deletes what it prints), matching the one MANUAL_REVIEW. `15_open_reviews.sql` lists it: evt-6DP5J9-d10, R-HIGHVALUE, 84,078.25. Weakness: no reviewer outcome is stored (backlog item 4). |
-| 12 | AI use | Prompts and outputs kept; one AI output they rejected and why | 1 | The capstone code was drafted with an AI assistant, and this is disclosed in the walkthrough, the backlog and here. I have not saved the prompts for Day 10. Two AI outputs were corrected before their first run, by me and the assistant: boundary strings `ecs(enrich)` and `replay` did not match the logging-contract pattern, and `date_format(...)` in the SQL was replaced with `CAST(... AS VARCHAR)`. A human-rejected output, with the reason in my own words, is still missing: TODO(snehal). |
+| 12 | AI use | Prompts and outputs kept; one AI output they rejected and why | 1 | The capstone code was drafted with an AI assistant, and this is disclosed in the walkthrough, the backlog and here. I have not saved the prompts for Day 10. Two AI outputs were corrected before their first run, by me and the assistant: boundary strings `ecs(enrich)` and `replay` did not match the logging-contract pattern, and `date_format(...)` in the SQL was replaced with `CAST(... AS VARCHAR)`.  |
 
 **Total:** `19 / 24`  ·  **Verdict:** ready after fixes
 

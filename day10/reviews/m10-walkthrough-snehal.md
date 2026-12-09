@@ -19,4 +19,4 @@ Date - 9th Dec 2026
 - *Who can send to the queue?* In the reference architecture: the API Gateway integration role and the replay task role. In my run `replay.py` sent with my own learner credentials, which is a lab shortcut and is in my backlog (item 5).
 - *What is the 3 a.m. alarm?* The m8 `dlq-not-empty` alarm (anything on the dead-letter queue), with `oldest-message-age` and `queue-depth` behind it. I show `alarms.py` and my Day 9 branch for the runbook lines.
 
-**AI use:** I drafted this walkthrough with Devin (an AI assistant) from the output of my own run, then reviewed and edited it. The figures come from my terminal output.
+**NOTE on AI use:** I drafted this walkthrough with Devin (an AI assistant) from the output of my own run, then reviewed and edited it. The figures come from my terminal output.

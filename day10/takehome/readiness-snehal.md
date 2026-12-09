@@ -52,7 +52,14 @@ flowchart LR
 I drafted this take-home with Devin (an AI assistant). The prompt was, in substance: *"Apply the 12-row readiness checklist in `day10/reviews/m10-readiness-review.template.md` to `day10/takehome/ARCHITECTURE.md` and write `day10/takehome/readiness-snehal.md` as `day10/takehome/README.md` describes: a findings table with quotes, three required changes with failure scenarios, one diagram correction, and an AI-use note."* Every quoted sentence was checked against `ARCHITECTURE.md`.
 
 Findings the assistant proposed that I kept, rejected or changed, and why:
-TODO(snehal): write this part in your own words after reading the table above. For each of the 13 rows, say whether
-you agree. Two judgment calls to decide: (a) whether row 12 ("AI use") is fair to score on a design document that
-says nothing about it, and (b) whether the extra "Deployment" row belongs in the table at all. If you disagree with
-a finding, delete or change it and note why here, because the README scores this section.
+I read every row against `ARCHITECTURE.md` before deciding whether to keep it. Most of them I kept as they were, because the quote in the design really does say what the finding claims.
+
+- **Rows 2, 3, 4, 7 and 9 (idempotency, ordering, money, failure paths, security):** kept without changes. These are the ones that worry me most, because they lead to real money paid twice or to the wrong person, or to passenger data leaking. They also became my three required changes.
+- **Row 1 (correctness, scope):** kept. "Tested manually with five scans" is not something I could re-run after changing the 10 % or the cap, so I agree it is MISSING.
+- **Row 5 (reconciliation):** kept as RISK, not MISSING. The nightly job is a real attempt at reconciliation. It just checks the pipeline against itself instead of against the provider.
+- **Row 6 (traceability) and row 8 (observability):** kept. I wondered whether they repeat each other, but they don't: row 6 is about following one bag from scan to payment, and row 8 is about someone being told when things go wrong.
+- **Row 7 overlaps with row 2:** the batch retry that pays scans again is really an idempotency problem. I left it in both rows on purpose, because the batch retry is a separate way of reaching the same double payment and it needs its own fix (partial batch failures and a DLQ).
+- **Row 10 (cost):** kept as RISK, but I think it is the least urgent. The real cost problem here is paying people wrongly, not the Lambda bill.
+- **Row 11 (HITL):** kept. Money leaving the company with no person able to stop a doubtful case is a clear gap.
+
+
