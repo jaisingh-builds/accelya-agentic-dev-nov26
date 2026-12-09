@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="700" viewBox="0 0 1640 700" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#232F3E"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#C7131F"/>
+    </marker>
+    <style>
+      .title { font-size: 20px; font-weight: bold; fill: #232F3E; }
+      .zone { fill: #F7F9FA; stroke: #8D99A8; stroke-dasharray: 6 4; }
+      .zlabel { font-size: 13px; font-weight: bold; fill: #545B64; }
+      .h { font-size: 13px; font-weight: bold; }
+      .t { font-size: 11px; fill: #232F3E; }
+      .s { font-size: 10.5px; fill: #545B64; font-style: italic; }
+      .lbl { font-size: 10.5px; fill: #232F3E; }
+      .flow { stroke: #232F3E; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .fail { stroke: #C7131F; stroke-width: 1.8; stroke-dasharray: 6 4; fill: none; marker-end: url(#arrowRed); }
+      .flbl { font-size: 10.5px; fill: #C7131F; }
+      .band { fill: #FFFFFF; stroke: #232F3E; }
+      .bh { font-size: 14px; font-weight: bold; fill: #232F3E; }
+      .bt { font-size: 12px; fill: #232F3E; }
+    </style>
+  </defs>
+
+  <text x="30" y="26" class="title">Accelya M2 - Cancellation refund decision: final architecture (us-east-1, AWS SAM, python3.12)</text>
+
+  <!-- Zones -->
+  <rect x="215" y="40" width="220" height="370" rx="10" class="zone"/>
+  <text x="227" y="58" class="zlabel">1  INGEST</text>
+  <rect x="465" y="40" width="210" height="370" rx="10" class="zone"/>
+  <text x="477" y="58" class="zlabel">2  DECIDE</text>
+  <rect x="705" y="40" width="440" height="370" rx="10" class="zone"/>
+  <text x="717" y="58" class="zlabel">3  RECORD + PUBLISH (transactional outbox)</text>
+  <rect x="1175" y="40" width="440" height="370" rx="10" class="zone"/>
+  <text x="1187" y="58" class="zlabel">4  DISTRIBUTE</text>
+
+  <!-- Producer -->
+  <rect x="30" y="130" width="140" height="110" rx="8" fill="#FFFFFF" stroke="#232F3E" stroke-width="1.5"/>
+  <text x="100" y="160" text-anchor="middle" class="h" fill="#232F3E">Cancellation</text>
+  <text x="100" y="177" text-anchor="middle" class="h" fill="#232F3E">producer</text>
+  <text x="100" y="198" text-anchor="middle" class="t">agent / passenger</text>
+  <text x="100" y="214" text-anchor="middle" class="t">system</text>
+
+  <!-- SQS FIFO -->
+  <rect x="230" y="130" width="190" height="110" rx="8" fill="#FCE8F2" stroke="#D6247F" stroke-width="2"/>
+  <text x="325" y="152" text-anchor="middle" class="h" fill="#D6247F">Amazon SQS FIFO</text>
+  <text x="325" y="170" text-anchor="middle" class="t">accelya-m2-vinod-</text>
+  <text x="325" y="184" text-anchor="middle" class="t">cancellations.fifo</text>
+  <text x="325" y="204" text-anchor="middle" class="s">group = pnr, dedup = event_id</text>
+  <text x="325" y="220" text-anchor="middle" class="s">SSE, TLS-only policy</text>
+
+  <!-- Lambda -->
+  <rect x="480" y="130" width="180" height="110" rx="8" fill="#FDF0E3" stroke="#ED7100" stroke-width="2"/>
+  <text x="570" y="152" text-anchor="middle" class="h" fill="#ED7100">AWS Lambda</text>
+  <text x="570" y="170" text-anchor="middle" class="t">accelya-m2-vinod-decide</text>
+  <text x="570" y="188" text-anchor="middle" class="s">validate, refund rules,</text>
+  <text x="570" y="203" text-anchor="middle" class="s">Decimal ROUND_HALF_UP</text>
+  <text x="570" y="220" text-anchor="middle" class="s">256 MB, reserved conc. 5</text>
+
+  <!-- DynamoDB -->
+  <rect x="720" y="130" width="190" height="110" rx="8" fill="#E8EAFA" stroke="#3B48CC" stroke-width="2"/>
+  <text x="815" y="152" text-anchor="middle" class="h" fill="#3B48CC">Amazon DynamoDB</text>
+  <text x="815" y="170" text-anchor="middle" class="t">accelya-m2-vinod-decisions</text>
+  <text x="815" y="188" text-anchor="middle" class="s">PK event_id, GSI pnr-decided_at</text>
+  <text x="815" y="203" text-anchor="middle" class="s">system of record, no PII</text>
+  <text x="815" y="220" text-anchor="middle" class="s">PITR, Streams NEW_IMAGE</text>
+
+  <!-- Pipe -->
+  <rect x="960" y="130" width="170" height="110" rx="8" fill="#F8E6EE" stroke="#B0084D" stroke-width="2"/>
+  <text x="1045" y="152" text-anchor="middle" class="h" fill="#B0084D">EventBridge Pipe</text>
+  <text x="1045" y="170" text-anchor="middle" class="t">accelya-m2-vinod-</text>
+  <text x="1045" y="184" text-anchor="middle" class="t">decision-pipe</text>
+  <text x="1045" y="204" text-anchor="middle" class="s">filter INSERT,</text>
+  <text x="1045" y="220" text-anchor="middle" class="s">map item to detail</text>
+
+  <!-- Bus -->
+  <rect x="1190" y="130" width="170" height="110" rx="8" fill="#F8E6EE" stroke="#B0084D" stroke-width="2"/>
+  <text x="1275" y="152" text-anchor="middle" class="h" fill="#B0084D">EventBridge bus</text>
+  <text x="1275" y="170" text-anchor="middle" class="t">accelya-m2-vinod-</text>
+  <text x="1275" y="184" text-anchor="middle" class="t">settlement-bus</text>
+  <text x="1275" y="204" text-anchor="middle" class="s">PutEvents: pipe role only</text>
+  <text x="1275" y="220" text-anchor="middle" class="s">rules: source + account</text>
+
+  <!-- Targets -->
+  <rect x="1420" y="75" width="180" height="70" rx="8" fill="#FCE8F2" stroke="#D6247F" stroke-width="2"/>
+  <text x="1510" y="95" text-anchor="middle" class="h" fill="#D6247F">SQS settlement</text>
+  <text x="1510" y="112" text-anchor="middle" class="t">accelya-m2-vinod-settlement</text>
+  <text x="1510" y="130" text-anchor="middle" class="s">to settlement system (idempotent)</text>
+
+  <rect x="1420" y="165" width="180" height="70" rx="8" fill="#FCE8F2" stroke="#D6247F" stroke-width="2"/>
+  <text x="1510" y="185" text-anchor="middle" class="h" fill="#D6247F">SQS manual review</text>
+  <text x="1510" y="202" text-anchor="middle" class="t">accelya-m2-vinod-manual-review</text>
+  <text x="1510" y="220" text-anchor="middle" class="s">to settlement analysts</text>
+
+  <rect x="1420" y="255" width="180" height="70" rx="8" fill="#F8E6EE" stroke="#B0084D" stroke-width="2"/>
+  <text x="1510" y="275" text-anchor="middle" class="h" fill="#B0084D">EventBridge archive</text>
+  <text x="1510" y="292" text-anchor="middle" class="t">decision-archive</text>
+  <text x="1510" y="310" text-anchor="middle" class="s">14 days, replay: operator only</text>
+
+  <!-- DLQs -->
+  <rect x="230" y="320" width="190" height="70" rx="8" fill="#FDECEC" stroke="#C7131F" stroke-width="1.5"/>
+  <text x="325" y="340" text-anchor="middle" class="h" fill="#C7131F">SQS FIFO DLQ</text>
+  <text x="325" y="357" text-anchor="middle" class="t">cancellations-dlq.fifo</text>
+  <text x="325" y="375" text-anchor="middle" class="s">14 days, alarm depth &gt; 0</text>
+
+  <rect x="960" y="320" width="170" height="70" rx="8" fill="#FDECEC" stroke="#C7131F" stroke-width="1.5"/>
+  <text x="1045" y="340" text-anchor="middle" class="h" fill="#C7131F">SQS pipe DLQ</text>
+  <text x="1045" y="357" text-anchor="middle" class="t">accelya-m2-vinod-pipe-dlq</text>
+  <text x="1045" y="375" text-anchor="middle" class="s">14 days, alarm depth &gt; 0</text>
+
+  <!-- Main flow -->
+  <path d="M170,185 L228,185" class="flow"/>
+  <text x="199" y="120" text-anchor="middle" class="lbl">SendMessage</text>
+  <text x="199" y="133" text-anchor="middle" class="lbl"></text>
+
+  <path d="M420,185 L478,185" class="flow"/>
+  <text x="449" y="176" text-anchor="middle" class="lbl">poll</text>
+  <text x="449" y="202" text-anchor="middle" class="lbl">batch 10</text>
+
+  <path d="M660,185 L718,185" class="flow"/>
+  <text x="689" y="172" text-anchor="middle" class="lbl">conditional</text>
+  <text x="689" y="202" text-anchor="middle" class="lbl">PutItem</text>
+
+  <path d="M910,185 L958,185" class="flow"/>
+  <text x="934" y="176" text-anchor="middle" class="lbl">stream</text>
+
+  <path d="M1130,185 L1188,185" class="flow"/>
+  <text x="1159" y="176" text-anchor="middle" class="lbl">PutEvents</text>
+
+  <path d="M1360,185 L1390,185 L1390,110 L1418,110" class="flow"/>
+  <path d="M1360,185 L1418,200" class="flow"/>
+  <path d="M1360,185 L1390,185 L1390,290 L1418,290" class="flow"/>
+  <text x="1396" y="104" class="lbl">all</text>
+  <text x="1366" y="250" class="lbl">MANUAL_</text>
+  <text x="1366" y="262" class="lbl">REVIEW</text>
+
+  <!-- Failure paths -->
+  <path d="M325,240 L325,318" class="fail"/>
+  <text x="332" y="268" class="flbl">after 3 receives</text>
+  <path d="M570,240 L570,290 L440,290 L440,250 L422,240" class="fail"/>
+  <text x="452" y="306" class="flbl">invalid record: batchItemFailures</text>
+  <path d="M1045,240 L1045,318" class="fail"/>
+  <text x="1052" y="268" class="flbl">after 3 retries</text>
+  <text x="725" y="268" class="flbl">duplicate event_id:</text>
+  <text x="725" y="282" class="flbl">ConditionalCheckFailed = ack</text>
+
+  <!-- Observability band -->
+  <rect x="30" y="430" width="790" height="170" rx="8" class="band"/>
+  <text x="45" y="455" class="bh">Observability - Amazon CloudWatch</text>
+  <text x="45" y="480" class="bt">Logs: JSON per logging contract v1.1, correlation_id + boundary on every line, 30-day retention</text>
+  <text x="45" y="500" class="bt">Never logged: message body, passenger_name, contact_email, fare_amount, raw exception text</text>
+  <text x="45" y="525" class="bt">Alarms: any DLQ depth &gt; 0 | oldest message age &gt; 240 s (5-min target)</text>
+  <text x="45" y="545" class="bt">            Lambda Errors / Throttles | Pipe ExecutionFailed | EventBridge FailedInvocations</text>
+  <text x="45" y="570" class="bt">Metrics (Day 4, Powertools EMF): count by decision and refund_rule_id</text>
+
+  <!-- Security band -->
+  <rect x="840" y="430" width="775" height="170" rx="8" class="band"/>
+  <text x="855" y="455" class="bh">Security</text>
+  <text x="855" y="480" class="bt">IAM: one role per component, named actions on ARN-scoped resources, no "*"</text>
+  <text x="855" y="500" class="bt">Resource policies: queue = producer role only; bus = pipe role only; targets = rule ARN only</text>
+  <text x="855" y="520" class="bt">Encryption: SSE on all queues, DLQs, DynamoDB, archive; TLS enforced (aws:SecureTransport)</text>
+  <text x="855" y="540" class="bt">PII: stripped in decide; only the inbound queue and its DLQ hold it (4 / 14 days)</text>
+  <text x="855" y="560" class="bt">No public endpoint, no secrets (env vars, ${AWS::AccountId}), names accelya-m2-vinod-*</text>
+  <text x="855" y="580" class="bt">Idempotent end to end: FIFO dedup + conditional write + consumers keyed on event_id</text>
+
+  <!-- Correlation + legend -->
+  <text x="30" y="630" class="bt"><tspan font-weight="bold">correlation_id path:</tspan> SQS message attribute (minted if absent) -&gt; every log line -&gt; DynamoDB item -&gt; detail.correlation_id -&gt; settlement / manual review consumers</text>
+  <line x1="30" y1="662" x2="80" y2="662" class="flow"/>
+  <text x="90" y="666" class="bt">data flow</text>
+  <line x1="180" y1="662" x2="230" y2="662" class="fail"/>
+  <text x="240" y="666" class="bt">failure path</text>
+  <text x="360" y="666" class="bt">Lambda functions used: 1 of 10  |  est. cost ~$1.85/month at 90,000 cancellations  |  ordering per pnr; consumers order by cancellation_timestamp</text>
+</svg>
