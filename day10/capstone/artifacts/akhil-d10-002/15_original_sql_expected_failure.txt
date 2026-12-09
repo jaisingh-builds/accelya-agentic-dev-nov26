@@ -1,0 +1,16 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day10/capstone/test_settlement.py
+E
+======================================================================
+ERROR: setUpClass (__main__.SettlementTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\day10\capstone\test_settlement.py", line 76, in setUpClass
+    raise AssertionError(query['Status'].get('StateChangeReason', query['Status']['State']))
+AssertionError: INVALID_CAST_ARGUMENT: Cannot cast VARCHAR 'invalid' to DECIMAL(12, 2). Value is not a number.
+
+----------------------------------------------------------------------
+Ran 0 tests in 3.326s
+
+FAILED (errors=1)
+
+[exit 5]

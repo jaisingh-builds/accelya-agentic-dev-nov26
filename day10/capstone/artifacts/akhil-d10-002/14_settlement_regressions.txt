@@ -1,0 +1,141 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day10/capstone/test_settlement.py
+{
+  "13_projected_settlement.sql": {
+    "query_id": "5497ca81-6ce3-4875-9ee9-20e3262f17f2",
+    "rows": [
+      {
+        "pnr": "AAAA01",
+        "ticket_number": "098-0000000001",
+        "currency": "INR",
+        "fare_amount": "100.00",
+        "decision": "APPROVE",
+        "refund_rule_id": "R-SAVER",
+        "approved_refund": "75.00",
+        "projected_net": "25.00",
+        "status": "DECIDED"
+      },
+      {
+        "pnr": "AAAA02",
+        "ticket_number": "098-0000000002",
+        "currency": "INR",
+        "fare_amount": "200.00",
+        "decision": "APPROVE",
+        "refund_rule_id": "R-REVIEWED",
+        "approved_refund": "150.00",
+        "projected_net": "50.00",
+        "status": "DECIDED"
+      },
+      {
+        "pnr": "AAAA03",
+        "ticket_number": "098-0000000003",
+        "currency": "INR",
+        "fare_amount": "300.00",
+        "decision": "MANUAL_REVIEW",
+        "refund_rule_id": "R-RISK",
+        "approved_refund": "0.00",
+        "projected_net": "300.00",
+        "status": "OPEN_REVIEW"
+      },
+      {
+        "pnr": "AAAA04",
+        "ticket_number": "098-0000000004",
+        "currency": "INR",
+        "fare_amount": "400.00",
+        "decision": "",
+        "refund_rule_id": "",
+        "approved_refund": "",
+        "projected_net": "",
+        "status": "DATA_ERROR"
+      },
+      {
+        "pnr": "AAAA05",
+        "ticket_number": "098-0000000005",
+        "currency": "INR",
+        "fare_amount": "500.00",
+        "decision": "",
+        "refund_rule_id": "",
+        "approved_refund": "0.00",
+        "projected_net": "500.00",
+        "status": "UNDECIDED"
+      },
+      {
+        "pnr": "AAAA06",
+        "ticket_number": "098-0000000006",
+        "currency": "INR",
+        "fare_amount": "600.00",
+        "decision": "REJECT",
+        "refund_rule_id": "R-REVIEWED",
+        "approved_refund": "0.00",
+        "projected_net": "600.00",
+        "status": "DECIDED"
+      },
+      {
+        "pnr": "AAAA07",
+        "ticket_number": "098-0000000007",
+        "currency": "INR",
+        "fare_amount": "700.00",
+        "decision": "",
+        "refund_rule_id": "",
+        "approved_refund": "",
+        "projected_net": "",
+        "status": "DATA_ERROR"
+      },
+      {
+        "pnr": "AAAA08",
+        "ticket_number": "098-0000000008",
+        "currency": "USD",
+        "fare_amount": "80.00",
+        "decision": "APPROVE",
+        "refund_rule_id": "R-SAVER",
+        "approved_refund": "60.00",
+        "projected_net": "20.00",
+        "status": "DECIDED"
+      }
+    ]
+  },
+  "14_settlement_totals.sql": {
+    "query_id": "fe1cb3d5-f921-4e81-beee-f4ae1ca2f7e0",
+    "rows": [
+      {
+        "currency": "INR",
+        "tickets": "7",
+        "gross": "2800.00",
+        "approved_refunds": "",
+        "projected_net": "",
+        "awaiting_review": "1",
+        "undecided": "1",
+        "data_errors": "2"
+      },
+      {
+        "currency": "USD",
+        "tickets": "1",
+        "gross": "80.00",
+        "approved_refunds": "60.00",
+        "projected_net": "20.00",
+        "awaiting_review": "0",
+        "undecided": "0",
+        "data_errors": "0"
+      }
+    ]
+  },
+  "15_open_reviews.sql": {
+    "query_id": "357ddb41-9c7e-4361-9086-572ab41da4de",
+    "rows": [
+      {
+        "pnr": "AAAA03",
+        "ticket_number": "098-0000000003",
+        "currency": "INR",
+        "decision": "MANUAL_REVIEW",
+        "refund_rule_id": "R-RISK",
+        "proposed_refund": "225.00"
+      }
+    ]
+  }
+}
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 15.986s
+
+OK
+
+[exit 0]

@@ -1,0 +1,155 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day10/capstone/verify.py --run akhil-d10-002 --phase after
+{
+  "11_reconcile.sql": {
+    "query_id": "74341879-d091-4bf9-b3dc-ce69887d6864",
+    "scanned_bytes": 4179,
+    "rows": [
+      {
+        "event_id": "akhil-d10-002-0987700000001-01",
+        "receipts": "2",
+        "emissions": "1",
+        "status": "OK"
+      },
+      {
+        "event_id": "akhil-d10-002-0987700000003-01",
+        "receipts": "2",
+        "emissions": "1",
+        "status": "OK"
+      },
+      {
+        "event_id": "akhil-d10-002-0987700000005-01",
+        "receipts": "2",
+        "emissions": "1",
+        "status": "OK"
+      },
+      {
+        "event_id": "akhil-d10-002-0987700000008-01",
+        "receipts": "2",
+        "emissions": "1",
+        "status": "OK"
+      },
+      {
+        "event_id": "akhil-d10-002-0987700000012-01",
+        "receipts": "2",
+        "emissions": "1",
+        "status": "OK"
+      },
+      {
+        "event_id": "akhil-d10-002-0987700000017-01",
+        "receipts": "2",
+        "emissions": "1",
+        "status": "OK"
+      }
+    ]
+  },
+  "12_over_refund.sql": {
+    "query_id": "214e1976-2ae1-46b0-a96c-ba41245e68be",
+    "scanned_bytes": 3029,
+    "rows": []
+  },
+  "13_projected_settlement.sql": {
+    "query_id": "e55de079-1856-48c2-ba7e-919ee32d906f",
+    "scanned_bytes": 8369,
+    "rows": [
+      {
+        "pnr": "WK3DEG",
+        "ticket_number": "098-7700000001",
+        "currency": "INR",
+        "fare_amount": "44070.00",
+        "decision": "APPROVE",
+        "refund_rule_id": "R-BUSINESS",
+        "approved_refund": "44070.00",
+        "projected_net": "0.00",
+        "status": "DECIDED"
+      },
+      {
+        "pnr": "QCJU4K",
+        "ticket_number": "098-7700000003",
+        "currency": "INR",
+        "fare_amount": "6961.00",
+        "decision": "APPROVE",
+        "refund_rule_id": "R-FLEX",
+        "approved_refund": "6961.00",
+        "projected_net": "0.00",
+        "status": "DECIDED"
+      },
+      {
+        "pnr": "5W77ZV",
+        "ticket_number": "098-7700000005",
+        "currency": "INR",
+        "fare_amount": "4499.00",
+        "decision": "APPROVE",
+        "refund_rule_id": "R-SAVER",
+        "approved_refund": "3374.25",
+        "projected_net": "1124.75",
+        "status": "DECIDED"
+      },
+      {
+        "pnr": "V6U2YB",
+        "ticket_number": "098-7700000008",
+        "currency": "INR",
+        "fare_amount": "5918.99",
+        "decision": "APPROVE",
+        "refund_rule_id": "R-FLEX",
+        "approved_refund": "5918.99",
+        "projected_net": "0.00",
+        "status": "DECIDED"
+      },
+      {
+        "pnr": "MSUAK4",
+        "ticket_number": "098-7700000012",
+        "currency": "INR",
+        "fare_amount": "55714.99",
+        "decision": "MANUAL_REVIEW",
+        "refund_rule_id": "R-HIGHVALUE",
+        "approved_refund": "0.00",
+        "projected_net": "55714.99",
+        "status": "OPEN_REVIEW"
+      },
+      {
+        "pnr": "YQXQNR",
+        "ticket_number": "098-7700000017",
+        "currency": "INR",
+        "fare_amount": "43101.99",
+        "decision": "APPROVE",
+        "refund_rule_id": "R-BUSINESS",
+        "approved_refund": "43101.99",
+        "projected_net": "0.00",
+        "status": "DECIDED"
+      }
+    ]
+  },
+  "14_settlement_totals.sql": {
+    "query_id": "5c2976bd-ddaa-494f-8e6c-440d38ca2cdf",
+    "scanned_bytes": 8369,
+    "rows": [
+      {
+        "currency": "INR",
+        "tickets": "6",
+        "gross": "160265.97",
+        "approved_refunds": "103426.23",
+        "projected_net": "56839.74",
+        "awaiting_review": "1",
+        "undecided": "0",
+        "data_errors": "0"
+      }
+    ]
+  },
+  "15_open_reviews.sql": {
+    "query_id": "4418c6f3-a2b6-4245-80a8-76f8443a9047",
+    "scanned_bytes": 8369,
+    "rows": [
+      {
+        "pnr": "MSUAK4",
+        "ticket_number": "098-7700000012",
+        "currency": "INR",
+        "decision": "MANUAL_REVIEW",
+        "refund_rule_id": "R-HIGHVALUE",
+        "proposed_refund": "55714.99"
+      }
+    ]
+  }
+}
+VERIFIED: six event IDs OK, zero over-refunds, six settlement rows, open reviews retained
+
+[exit 0]

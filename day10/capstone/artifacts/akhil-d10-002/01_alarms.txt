@@ -1,0 +1,8 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day9/scripts/alarms.py
+  ALARM             since 14:09:45Z  accelya-m8-akhil-oldest-message-age
+      Threshold Crossed: 1 datapoint [322.0 (09/12/26 14:07:00)] was greater than the threshold (300.0).
+  OK                since 12:50:21Z  accelya-m8-akhil-dlq-not-empty
+  OK                since 12:51:09Z  accelya-m8-akhil-queue-depth
+3 alarm(s), 1 in ALARM
+
+[exit 0]

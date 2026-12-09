@@ -1,0 +1,220 @@
+{
+  "run": "akhil-d10-002",
+  "collection_started_at": "2026-12-09T14:19:00.281825+00:00",
+  "source_commit": "ac781f38e8c00528910b479d6c82589966ee700c",
+  "working_tree": [
+    " M day10/capstone/sql/13_projected_settlement.sql",
+    " M day10/capstone/sql/14_settlement_totals.sql",
+    " M day10/capstone/sql/15_open_reviews.sql",
+    " M day10/capstone/verify.py",
+    " M day10/reviews/m10-backlog-akhil.md",
+    " M day4/src/processor/handler.py",
+    " M day4/src/processor/service.py",
+    " M day4/template.yaml",
+    " M day9/given/day4/template.yaml",
+    "?? day10/capstone/artifacts/",
+    "?? day10/capstone/collect_evidence.py",
+    "?? day10/capstone/failure_probe.py",
+    "?? day10/capstone/test_settlement.py",
+    "?? day10/capstone/verify_artifacts.py",
+    "?? day10/capstone/verify_batch_logging.py",
+    "?? day10/takehome/readiness-akhil.md",
+    "?? day4/src/processor/rules/validation_rules.json",
+    "?? day5/job/Dockerfile"
+  ],
+  "note": "Recollected historical run evidence; no new business run or replay. Synthetic fixtures and local fake-service tests are labeled separately.",
+  "files": {
+    "01_alarms.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day9/scripts/alarms.py",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "678f7aabe2d41131ba5ce92d147dde9a086be5f391ee31fb6e179041bb7c7024",
+      "captured_at": "2026-12-09T14:19:03.917876+00:00"
+    },
+    "02_trace_run.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day9/scripts/insights.py trace 870 --run akhil-d10-002",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "d0780465cda63d997d7b44663934794bae41460a3b4f108a1966cf43b3aeb6a5",
+      "captured_at": "2026-12-09T14:19:11.082629+00:00"
+    },
+    "03_trace_pnr.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day9/scripts/insights.py trace 870 --run akhil-d10-002-5W77ZV",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "9553dfb38bf1f81979101d95f5b9c351595f4f5b10b46f7b18a9e3c2de0f4ca3",
+      "captured_at": "2026-12-09T14:19:15.137737+00:00"
+    },
+    "04_trace_replay.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day9/scripts/insights.py trace 870 --run akhil-d10-002-replay-29d3a5f7",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "8604b5ba5c10f0bc59fab731a1bfa148c178237b3a6848bf4038c72fa1ff0de2",
+      "captured_at": "2026-12-09T14:19:20.646902+00:00"
+    },
+    "query_11_reconcile.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/scripts/athena10.py day10\\capstone\\sql\\11_reconcile.sql --run akhil-d10-002",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "20552fc10f3957e8550a7c7d99e83572026d7e9c2bf0f69ac441950e01f98679",
+      "captured_at": "2026-12-09T14:19:26.537597+00:00"
+    },
+    "query_12_over_refund.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/scripts/athena10.py day10\\capstone\\sql\\12_over_refund.sql --run akhil-d10-002",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "0ab889ef0ae764a10aed593dc6aa9c4a898a353ced42c7e36581d5a8c84f0e4e",
+      "captured_at": "2026-12-09T14:19:32.780777+00:00"
+    },
+    "query_13_projected_settlement.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/scripts/athena10.py day10\\capstone\\sql\\13_projected_settlement.sql --run akhil-d10-002",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "9210192b6887a45ff8ecb2480de5c6d2d9a06359b3fc419f3df13d021e420c06",
+      "captured_at": "2026-12-09T14:19:39.042221+00:00"
+    },
+    "query_14_settlement_totals.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/scripts/athena10.py day10\\capstone\\sql\\14_settlement_totals.sql --run akhil-d10-002",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "ac6cd607dff3cc2a274e00702280cb733d9f0b0bba329b544179c1d76005cdbe",
+      "captured_at": "2026-12-09T14:19:46.302283+00:00"
+    },
+    "query_15_open_reviews.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/scripts/athena10.py day10\\capstone\\sql\\15_open_reviews.sql --run akhil-d10-002",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "9febd56c3d94596d11cfb08b6812ef7b3e0af3d6e901030ad00bfe6f58e6f9bc",
+      "captured_at": "2026-12-09T14:19:52.606398+00:00"
+    },
+    "10_helper_tests.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/capstone/test_capstone.py",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "5b3a79eff70bcf2185faf90977350cc39efc92e2339644c4a6301d57385ba129",
+      "captured_at": "2026-12-09T14:19:54.139444+00:00"
+    },
+    "11_determinism.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/tests/run_tests.py",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "8862e12a6ea69b0cf42d7ddf83cfa7fc49158c78e14d67920765c0e137175dcd",
+      "captured_at": "2026-12-09T14:19:57.074934+00:00"
+    },
+    "12_golden_tests.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day8/tests/run_tests.py",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "b171326aff756d6a4e4d1fa6a4ecf363ad4de4a73d5181dcc6048f5d7576bc7e",
+      "captured_at": "2026-12-09T14:20:00.024873+00:00"
+    },
+    "13_simulated_failure_tests.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe -m unittest discover -s day8/tests -p test_handler.py -v",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "e8d028bd6db15863c33ece4aa36e8a2e949f021a2cf450ca3b18276beff9da4b",
+      "captured_at": "2026-12-09T14:20:02.789526+00:00"
+    },
+    "14_settlement_regressions.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/capstone/test_settlement.py",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "aa95d8fa0022e0b40e798b945c06b2ecf1816e2d561ad850713ebd39bf5206e6",
+      "captured_at": "2026-12-09T14:20:19.871965+00:00"
+    },
+    "15_original_sql_expected_failure.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/capstone/test_settlement.py",
+      "exit": 5,
+      "status": "EXPECTED_FAILURE",
+      "sha256": "420d1a198c06aef76774da44eb2f89910599eff04ce8d4438f4ad61b0383e6b6",
+      "captured_at": "2026-12-09T14:20:24.523668+00:00"
+    },
+    "16_verified_run.txt": {
+      "command": "C:\\AWS\\Agentic-AI-AWS\\accelya-agentic-dev-nov26\\.venv\\Scripts\\python.exe day10/capstone/verify.py --run akhil-d10-002 --phase after",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "3f4974e296fa14c761782e694cabd41ef01063eb0ad4bf1d232bd3e04b660fb8",
+      "captured_at": "2026-12-09T14:20:52.732655+00:00"
+    },
+    "17_original_replay_report.txt": {
+      "command": "recorded replay report from original local run (not replayed during collection)",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "e207afeacdaeb8744fb2606758d17da6b3a6aa7bda13426977286f0dfaccf3c0",
+      "captured_at": "2026-12-09T14:20:52.762607+00:00"
+    },
+    "18_original_flow_summary.txt": {
+      "command": "recorded flow summary (stored decision bodies excluded)",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "845036b49cecf3b5062aacd9033c3c590fb94fb897a030aaf2a8e11dddbdac6d",
+      "captured_at": "2026-12-09T14:20:52.789623+00:00"
+    },
+    "19_live_logging_contract.txt": {
+      "command": "CloudWatch filter_log_events(run prefix) -> day2/scripts/check_logs.py -",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "fac30a5fd96f69956cbca515f4df57a65463775f60500c3df1e2c6d28e4e96aa",
+      "captured_at": "2026-12-09T14:20:56.490795+00:00"
+    },
+    "20_queue_snapshot.txt": {
+      "command": "sqs:GetQueueAttributes (no message deletion)",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "25a1f552d11feb4206917553b6702627ef733d06a68cbef12a268732acb56ae8",
+      "captured_at": "2026-12-09T14:20:58.623471+00:00"
+    },
+    "21_review_channel.txt": {
+      "command": "SNS subscription + CloudWatch delivery metrics; optional zero-visibility peek, never delete",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "ebcc38e0ae552908d00da7474e03d3d72074ea829f1397e667af8b862dd0d3ba",
+      "captured_at": "2026-12-09T14:21:02.619455+00:00"
+    },
+    "22_live_permission_audit.txt": {
+      "command": "iam:ListAttachedRolePolicies/ListRolePolicies/GetRolePolicy (read only)",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "5c1e5732fcbfa5953fd5c6af05d499343ad5e8fdfe7e5a66e5f52fe791217ca3",
+      "captured_at": "2026-12-09T14:21:05.805088+00:00"
+    },
+    "23_ai_excerpt.txt": {
+      "status": "CURATED_EXCERPT",
+      "sha256": "221f0e4fcb2dbc9ed40fff64725580636e1d48543618fa9f77450ab1c16efd82",
+      "source": "selected authentic session excerpts, not a complete transcript"
+    },
+    "24_live_failure_probe.txt": {
+      "command": "recorded live verification report; see its timestamps and reproducible capstone script",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "3fbdc762a824f1741dab642f81b9ae806613ede936a7e5c4c395bef1b89f7a41",
+      "captured_at": "2026-12-09T14:21:05.885107+00:00"
+    },
+    "25_batch_logging_hardening.txt": {
+      "command": "recorded live verification report; see its timestamps and reproducible capstone script",
+      "exit": 0,
+      "status": "OK",
+      "sha256": "4153215752cb4693526d5e0896c59c23f338a02f8d6b77430e5a79c18d986c65",
+      "captured_at": "2026-12-09T14:21:05.950705+00:00"
+    }
+  },
+  "source_sha256": {
+    "day10/capstone/capstone_flow.py": "dcd31db409c93590e654e2904a0590abdd21fb539106b40d4273e0654c42d3ae",
+    "day10/capstone/collect_evidence.py": "7d95d9fb4fa38d3ff8c3c4b269a842ad2e258e6f229e90440c3e5d0b09411d41",
+    "day10/capstone/failure_probe.py": "a00907c520cb07b565c038541273f87fccd09dfc575629dc2f0fa9cc3a3eb7e7",
+    "day10/capstone/replay.py": "d0141a80649ff4e49fb51e03607f9d3ab4cf2bce188912b0e8ad8608e8e79902",
+    "day10/capstone/test_capstone.py": "6493869bdedd5d6eabba3f8a4f80d1b0f74081822d05a3d60fbabaa3be913876",
+    "day10/capstone/test_settlement.py": "5d2c4127668832a98015f075fb5a5b10fe12ec25ad54c38cb60d28bfef09ce53",
+    "day10/capstone/verify.py": "7635b1f83aa5c04f97deb6b39ecad09e25ffe7a5e31e8ca0f61f982fbaa60707",
+    "day10/capstone/verify_artifacts.py": "a9e7ae8f18d1fbfaebf6591a67580cfa56e56e74acfee03e676edeaafdeeea25",
+    "day10/capstone/verify_batch_logging.py": "709c1993077bdaf172d5b12a22aa83717f70b3061931c65bcb26efe374e4f5fb",
+    "day10/capstone/sql/11_reconcile.sql": "cd524bf3c81435c114237dcfd6e3caba6e5b985f1518d7e7e555c9059e02fe09",
+    "day10/capstone/sql/12_over_refund.sql": "45e09432c7f69bee8db5ed51ccfcc5b123facc9f60fe9bc8e6f9b498badb2be9",
+    "day10/capstone/sql/13_projected_settlement.sql": "12436c1f6082f8175cd588ee56bc4b182ebd606a08518165b9e7a6250612b8cf",
+    "day10/capstone/sql/14_settlement_totals.sql": "196f7b8c518b4ffaf8d671bcbf763bcf24ae3602015055736ca9f16a9d6c83da",
+    "day10/capstone/sql/15_open_reviews.sql": "b0bec2664df800b61f2623e6e988aa6ce773d0f4832769c4550a64f94d75bfa9"
+  },
+  "source_snapshot_unchanged": true,
+  "collection_finished_at": "2026-12-09T14:21:05.968725+00:00",
+  "status": "CAPTURED"
+}

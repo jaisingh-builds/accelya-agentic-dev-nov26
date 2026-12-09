@@ -10,8 +10,25 @@ code and recorded evidence, not live access to Akhil's sandbox.
 
 No trainer critique has been supplied. Sources below distinguish scope, self-review and Darshan's actual incoming
 feedback. Reviewing Darshan is a separate activity and is not treated as feedback from him.
-Effort S/M/L is relative scope, not a completion-time estimate. This change incorporates feedback and explicitly
-defers implementation/evidence work as detailed below; it does not claim that the findings have been fixed.
+Effort S/M/L is relative scope, not a completion-time estimate. The original deferrals are preserved below for audit;
+the remediation record that follows supersedes them. Broader production roadmap work is not automatically complete.
+
+## Remediation record after peer feedback
+
+Evidence directory: `day10/capstone/artifacts/akhil-d10-002/` (commands, outputs, capture times and SHA256 manifest).
+
+| Finding | Current disposition | Verification / limits |
+|---|---|---|
+| D1 / item 13 | Evidence packaged; AI excerpt retained | Sanitized trace, SQL, test, queue, alarm and replay outputs; `23_ai_excerpt.txt` contains selected authentic session excerpts, not a complete transcript. `verify_artifacts.py` checks artifact/source hashes and redaction guards. Recollected historical output is labelled, not presented as a new business run. |
+| D2 / item 12 | SQL fixed and regression-tested | One ticket row; identical primary emissions deduplicated; ancillary conflicts excluded from financial effects; conflicting primary copies fail closed as DATA_ERROR. Prior approved refunds survive duplicate rejections; non-advancing rules cannot replace review state. Eleven Athena fixture tests cover multiple decisions, resolved reviews, stale events, ties, missing decisions, invalid amounts and currencies. The original six-ticket totals are unchanged, with zero data_errors. Fixture R-REVIEWED events test analytics only, not a new live correction API. |
+| D3a | Live poison trail added; timeout/stale behavior tested with fakes | `24_live_failure_probe.txt`: five actual attempts for the same message ID, BookingNotFound, then a matching SQS DLQ observation at 14:17:18 UTC on 2026-12-09. `13_simulated_failure_tests.txt` records named handler tests for timeout -> R-NOMODEL and stale-state preservation. These are simulated tests, not a live model outage. No production fault configuration was changed. |
+| D3b | Reviewer-channel delivery demonstrated | `21_review_channel.txt`: matching high-value notification observed with masked PNR, exact event/correlation IDs and SNS filter. VisibilityTimeout=0, no deletion; receive counters may increase and repeated samples are deduplicated by SQS message ID. This proves channel delivery, not human resolution. |
+| D3c | Logging check and focused batch IAM fix completed | `19_live_logging_contract.txt`: 29 original-run/replay lines CONFORMANT. `day9/given/day4/template.yaml` now grants only own-group CreateLogStream/PutLogEvents, deployed via SAM. `22_live_permission_audit.txt` and `25_batch_logging_hardening.txt` verify no managed policy on m4, queue-scoped API role and four post-update log streams. This is not a full effective-permissions audit of every estate role. |
+| D3d | Awaiting explicit cleanup approval | Synthetic probe retained in the DLQ with a documented disposition; source queue drained. No delete, purge or redrive. Exported evidence must remain available before the estate/data teardown. |
+
+The take-home assessment is in `day10/takehome/readiness-akhil.md`, explicitly AI-assisted and requiring participant review.
+Human resolution, live endpoint-outage testing, full production IAM review, seeded booking replacement and actual remittance
+matching remain roadmap work. Neither the peer's historical score nor trainer feedback has been invented or rescored.
 
 | # | Item | Source (peer review line / trainer / self) | Area | Effort (S/M/L) | Before production? |
 |---|---|---|---|---|---|
@@ -27,7 +44,7 @@ defers implementation/evidence work as detailed below; it does not claim that th
 | 10 | Complete cost and teardown evidence: reconcile actual retention/configuration with the Day 9 WATCH decisions, control model endpoint spend, and capture the final resource inventory after approved cleanup. Never infer zero resources from successful workload tests. | Self: deployment remains for assessment; cleanup has not been run or approved as part of this backlog task | Cost | S | Yes; cleanup before ending the sandbox, only when authorized |
 | 11 | Prove human review resolution, not just MANUAL_REVIEW creation: establish an accountable reviewer channel, pending-review age monitoring, an authorized correction contract and an auditable resolution outcome. | Self: MSUAK4 remains OPEN_REVIEW in SQL; no human resolution was performed in this run | HITL | M | Yes |
 
-## Incoming peer feedback: disposition and acceptance criteria
+## Original peer-feedback disposition and acceptance criteria (historical snapshot)
 
 Source for all D-items: `day10-darshan@529fa3e:day10/reviews/m10-review-of-akhil.md`.
 This source reviewed `b1142c5`, before this backlog update; its score has not been changed or rescored by us.
@@ -116,9 +133,10 @@ R-HIGHVALUE review. Add a regression test so this property is enforced, not depe
 
 ## Status and assessment follow-up
 
-- This file records improvements, not fixes already completed.
+- This file separates completed, evidence-backed remediation at the top from the broader production roadmap and historical deferrals.
 - The captured run's six decisions, settlement totals and replay result are not changed by writing this backlog.
 - Incoming peer feedback: **incorporated**, Darshan's review at `day10-darshan@529fa3e`, reviewed Akhil commit `b1142c5`, score 18/24. All three main fixes and the related checklist gaps have explicit D-item dispositions above.
-- Remediation status: **deferred, not fixed** for D1, D2 and D3a–D3d. This update changes the backlog only; it does not package new evidence, change SQL, inject failures or close findings.
+- Remediation status: D1, D2, reviewer-channel proof, logging proof and the focused batch logging policy are addressed with committed artifacts; D3a distinguishes live poison evidence from simulated timeout/stale tests. D3d still requires explicit cleanup approval. See the current remediation record, not the historical deferral table, for status.
+- Additional verification: Day 4 scoreboard returned 22/23 on Windows (structure 13/13, unit 13/13, logging 6/6, functional 3/4). `day4/tests/test_functional.py:81` uses `str(p.relative_to(tmp))`, producing backslashes for the expected S3 key; the processor writes forward-slash keys. The failed case is `test_zones_are_byte_identical_to_day3`. Supplied tests were not edited. Cross-platform fixture hardening remains a separate issue; no full Day 4 pass is claimed.
 - Trainer critique: **not supplied**; none invented. The peer's historical score is retained without claiming a new assessment.
 - Cleanup: **not performed by this task**; explicit approval is still required, and the estate must not be marked empty until the approved teardown and inventory check complete.

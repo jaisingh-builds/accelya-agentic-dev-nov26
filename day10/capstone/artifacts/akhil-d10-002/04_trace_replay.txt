@@ -1,0 +1,16 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day9/scripts/insights.py trace 870 --run akhil-d10-002-replay-29d3a5f7
+  timestamp=13:09:34  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=akhil-d10-002-replay-29d3a5f7-WK3DEG
+  timestamp=13:09:34  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=akhil-d10-002-replay-29d3a5f7-WK3DEG
+  timestamp=13:09:34  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=akhil-d10-002-replay-29d3a5f7-QCJU4K
+  timestamp=13:09:34  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=akhil-d10-002-replay-29d3a5f7-QCJU4K
+  timestamp=13:09:34  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=akhil-d10-002-replay-29d3a5f7-5W77ZV
+  timestamp=13:09:34  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=akhil-d10-002-replay-29d3a5f7-5W77ZV
+  timestamp=13:09:34  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=akhil-d10-002-replay-29d3a5f7-V6U2YB
+  timestamp=13:09:34  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=akhil-d10-002-replay-29d3a5f7-V6U2YB
+  timestamp=13:09:35  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=akhil-d10-002-replay-29d3a5f7-MSUAK4
+  timestamp=13:09:35  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=akhil-d10-002-replay-29d3a5f7-MSUAK4
+  timestamp=13:09:35  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=akhil-d10-002-replay-29d3a5f7-YQXQNR
+  timestamp=13:09:35  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.duplicate_skipped  correlation_id=akhil-d10-002-replay-29d3a5f7-YQXQNR
+12 row(s); scanned 30 log lines in 3 group(s), last 870 min
+
+[exit 0]

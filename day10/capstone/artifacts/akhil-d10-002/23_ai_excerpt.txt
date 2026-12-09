@@ -1,0 +1,35 @@
+Selected authentic excerpts from this capstone conversation
+Source: participant/assistant session used to implement akhil-d10-002.
+This is a curated excerpt, not the complete transcript. Credentials and producer contact payloads are excluded.
+
+Participant request:
+"Day 10 is the capstone exercise. Please refer to the labs.md file and the PDF, as they contain all the necessary details and instructions."
+"Please do not make any assumptions or proceed based on incomplete information. If you need any clarification or additional details from my side, please ask before proceeding."
+
+Participant scope and Git instructions:
+"use `day10-akhil` and commit/push the code and evidence"
+"Proceed with **Labs 0–3 (Build It + Prove It)**"
+
+Initial assistant-generated selection excerpt:
+    candidates.sort(key=lambda pair: (Decimal(pair[1]['fare_amount']) < Decimal('50000'), pair[0]))
+    picks, pnrs = [], set()
+    for ticket, booking in candidates:
+        if booking['pnr'] not in pnrs:
+            picks.append((ticket, booking))
+            pnrs.add(booking['pnr'])
+        if len(picks) == 6:
+            break
+
+Assistant's recorded challenge:
+"The first batch passed validation, but I caught a selection issue before cancellations were sent: it selected six high-value fares, so every decision would bypass scoring and go straight to review. That would be weak capstone evidence."
+
+Correction excerpt in final selection code:
+    high = sorted((p for p in candidates if Decimal(p[1]['fare_amount']) >= 50000 and p[1]['fare_class'] in 'YBMJCD'))
+    low = sorted((p for p in candidates if Decimal(p[1]['fare_amount']) < 50000))
+    picks, pnrs = [], set()
+    for ticket, booking in high[:1] + low:
+
+Why challenged: six schema-valid high-value tickets would not exercise model-path coverage.
+Observed result: trial akhil-d10-001 stopped before cancellation submission; final akhil-d10-002 recorded five inference.scored lines and one R-HIGHVALUE policy review.
+Responsibility: assistant caught and corrected this output; this excerpt does not attribute the discovery to a human reviewer.
+Independent evidence: 02_trace_run.txt, 03_trace_pnr.txt and 18_original_flow_summary.txt in this artifact directory; final selection in day10/capstone/capstone_flow.py.

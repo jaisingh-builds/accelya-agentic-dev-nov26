@@ -1,0 +1,7 @@
+$ CloudWatch filter_log_events(run prefix) -> day2/scripts/check_logs.py -
+input_application_candidates=29
+Logging contract v1.3  ·  29 application lines checked
+
+CONFORMANT
+
+[exit 0]

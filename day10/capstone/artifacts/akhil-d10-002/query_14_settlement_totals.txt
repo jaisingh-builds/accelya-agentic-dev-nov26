@@ -1,0 +1,6 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day10/scripts/athena10.py day10\capstone\sql\14_settlement_totals.sql --run akhil-d10-002
+  currency  tickets  gross      approved_refunds  projected_net  awaiting_review  undecided  data_errors
+  INR       6        160265.97  103426.23         56839.74       1                0          0
+SUCCEEDED  rows=1  scanned=8369 bytes  id=f5955075-4829-475f-a8bb-fc4ec98df989
+
+[exit 0]

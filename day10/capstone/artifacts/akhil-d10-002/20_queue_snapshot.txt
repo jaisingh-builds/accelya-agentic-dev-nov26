@@ -1,0 +1,26 @@
+$ sqs:GetQueueAttributes (no message deletion)
+{
+  "source": {
+    "queue": "accelya-m8-akhil-refund-events.fifo",
+    "attributes": {
+      "ApproximateNumberOfMessages": "0",
+      "ApproximateNumberOfMessagesNotVisible": "0"
+    }
+  },
+  "dead_letter": {
+    "queue": "accelya-m8-akhil-refund-events-dlq.fifo",
+    "attributes": {
+      "ApproximateNumberOfMessages": "1",
+      "ApproximateNumberOfMessagesNotVisible": "0"
+    }
+  },
+  "review": {
+    "queue": "accelya-m8-akhil-review-inbox",
+    "attributes": {
+      "ApproximateNumberOfMessages": "1",
+      "ApproximateNumberOfMessagesNotVisible": "0"
+    }
+  }
+}
+
+[exit 0]

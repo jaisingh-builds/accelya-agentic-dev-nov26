@@ -1,0 +1,43 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe -m unittest discover -s day8/tests -p test_handler.py -v
+test_a_pnr_dimension_is_rejected (test_handler.ContractV13Tests.test_a_pnr_dimension_is_rejected) ... ok
+test_emf_line_from_metric_fields_is_conformant (test_handler.ContractV13Tests.test_emf_line_from_metric_fields_is_conformant) ... ok
+test_inference_line_without_model_version_is_rejected (test_handler.ContractV13Tests.test_inference_line_without_model_version_is_rejected) ... ok
+test_a_broken_score_is_never_put_in_a_band (test_handler.DeciderTests.test_a_broken_score_is_never_put_in_a_band) ... ok
+test_a_commit_conflict_reuses_the_score_one_call_per_record (test_handler.DeciderTests.test_a_commit_conflict_reuses_the_score_one_call_per_record) ... ok
+test_a_high_score_is_r_riskhigh_and_never_a_reject (test_handler.DeciderTests.test_a_high_score_is_r_riskhigh_and_never_a_reject) ... ok
+test_a_medium_score_holds_the_refund_for_review (test_handler.DeciderTests.test_a_medium_score_holds_the_refund_for_review) ... ok
+test_a_newer_second_cancellation_after_a_refund_is_rejected (test_handler.DeciderTests.test_a_newer_second_cancellation_after_a_refund_is_rejected) ... ok
+test_a_poison_record_holds_back_its_own_pnr_only (test_handler.DeciderTests.test_a_poison_record_holds_back_its_own_pnr_only) ... ok
+test_a_replay_never_calls_the_model_again (test_handler.DeciderTests.test_a_replay_never_calls_the_model_again) ... ok
+test_a_timeout_falls_back_to_manual_review_without_a_retry (test_handler.DeciderTests.test_a_timeout_falls_back_to_manual_review_without_a_retry) ... ok
+test_an_approve_is_scored_once_logged_with_its_metric_and_archived (test_handler.DeciderTests.test_an_approve_is_scored_once_logged_with_its_metric_and_archived) ... ok
+test_archive_first_and_a_failed_archive_decides_nothing (test_handler.DeciderTests.test_archive_first_and_a_failed_archive_decides_nothing) ... ok
+test_commit_conflict_rereads_and_then_succeeds (test_handler.DeciderTests.test_commit_conflict_rereads_and_then_succeeds) ... ok
+test_decision_record_never_carries_names_or_emails (test_handler.DeciderTests.test_decision_record_never_carries_names_or_emails) ... ok
+test_every_line_conforms_to_v1_3_and_carries_code_version (test_handler.DeciderTests.test_every_line_conforms_to_v1_3_and_carries_code_version) ... ok
+test_features_scores_and_amounts_never_reach_logs_or_notifications (test_handler.DeciderTests.test_features_scores_and_amounts_never_reach_logs_or_notifications) ... ok
+test_late_older_event_is_stale_and_leaves_the_ticket (test_handler.DeciderTests.test_late_older_event_is_stale_and_leaves_the_ticket) ... ok
+test_manual_review_notification_is_filterable_and_masked (test_handler.DeciderTests.test_manual_review_notification_is_filterable_and_masked) ... ok
+test_missing_booking_is_retried_with_every_trail_field (test_handler.DeciderTests.test_missing_booking_is_retried_with_every_trail_field) ... ok
+test_near_the_deadline_the_model_is_not_called (test_handler.DeciderTests.test_near_the_deadline_the_model_is_not_called) ... ok
+test_new_event_is_decided_committed_emitted_and_marked (test_handler.DeciderTests.test_new_event_is_decided_committed_emitted_and_marked) ... ok
+test_no_endpoint_yet_means_no_call_and_no_model (test_handler.DeciderTests.test_no_endpoint_yet_means_no_call_and_no_model) ... ok
+test_not_json_is_rejected_without_a_decision (test_handler.DeciderTests.test_not_json_is_rejected_without_a_decision) ... ok
+test_only_an_approve_calls_the_model (test_handler.DeciderTests.test_only_an_approve_calls_the_model) ... ok
+test_redelivery_of_the_same_payload_is_skipped (test_handler.DeciderTests.test_redelivery_of_the_same_payload_is_skipped) ... ok
+test_same_event_id_with_a_different_payload_is_a_conflict (test_handler.DeciderTests.test_same_event_id_with_a_different_payload_is_a_conflict) ... ok
+test_schema_invalid_event_is_quarantined_and_rejected (test_handler.DeciderTests.test_schema_invalid_event_is_quarantined_and_rejected) ... ok
+test_stored_but_not_emitted_reemits_the_stored_decision (test_handler.DeciderTests.test_stored_but_not_emitted_reemits_the_stored_decision) ... ok
+test_the_attempt_that_equals_max_receive_logs_dead_lettering (test_handler.DeciderTests.test_the_attempt_that_equals_max_receive_logs_dead_lettering) ... ok
+test_the_endpoint_receives_the_four_features_and_nothing_else (test_handler.DeciderTests.test_the_endpoint_receives_the_four_features_and_nothing_else) ... ok
+test_three_commit_conflicts_raise (test_handler.DeciderTests.test_three_commit_conflicts_raise) ... ok
+test_throttling_and_a_wrong_model_version_are_no_model_too (test_handler.DeciderTests.test_throttling_and_a_wrong_model_version_are_no_model_too) ... ok
+test_too_little_time_to_commit_gives_the_record_back (test_handler.DeciderTests.test_too_little_time_to_commit_gives_the_record_back) ... ok
+test_unsupported_version_is_retried (test_handler.DeciderTests.test_unsupported_version_is_retried) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.489s
+
+OK
+
+[exit 0]

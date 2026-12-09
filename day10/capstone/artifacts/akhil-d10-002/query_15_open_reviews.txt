@@ -1,0 +1,6 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day10/scripts/athena10.py day10\capstone\sql\15_open_reviews.sql --run akhil-d10-002
+  pnr     ticket_number   currency  decision       refund_rule_id  proposed_refund
+  MSUAK4  098-7700000012  INR       MANUAL_REVIEW  R-HIGHVALUE     55714.99
+SUCCEEDED  rows=1  scanned=8369 bytes  id=9008aab4-6da9-4712-9aa7-3371d4d86b59
+
+[exit 0]

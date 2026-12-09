@@ -1,0 +1,11 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day10/scripts/athena10.py day10\capstone\sql\13_projected_settlement.sql --run akhil-d10-002
+  pnr     ticket_number   currency  fare_amount  decision       refund_rule_id  approved_refund  projected_net  status
+  WK3DEG  098-7700000001  INR       44070.00     APPROVE        R-BUSINESS      44070.00         0.00           DECIDED
+  QCJU4K  098-7700000003  INR       6961.00      APPROVE        R-FLEX          6961.00          0.00           DECIDED
+  5W77ZV  098-7700000005  INR       4499.00      APPROVE        R-SAVER         3374.25          1124.75        DECIDED
+  V6U2YB  098-7700000008  INR       5918.99      APPROVE        R-FLEX          5918.99          0.00           DECIDED
+  MSUAK4  098-7700000012  INR       55714.99     MANUAL_REVIEW  R-HIGHVALUE     0.00             55714.99       OPEN_REVIEW
+  YQXQNR  098-7700000017  INR       43101.99     APPROVE        R-BUSINESS      43101.99         0.00           DECIDED
+SUCCEEDED  rows=6  scanned=8369 bytes  id=05b54fea-30a8-4fc7-ae35-29eb7a1cfd7b
+
+[exit 0]

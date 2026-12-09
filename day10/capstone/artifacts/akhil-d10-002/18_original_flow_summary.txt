@@ -1,0 +1,57 @@
+$ recorded flow summary (stored decision bodies excluded)
+{
+  "run": "akhil-d10-002",
+  "date": "2026-12-09",
+  "csv": "ticket_issue_AI_2026-12-09_akhil-d10-002.csv",
+  "manifest": {
+    "source_key": "raw/ticket_issue_AI_2026-12-09_akhil-d10-002.csv",
+    "source_sha256": "63cae87e796f01ef306a83ff4f30c25507646e2ce71319466ea9242c696dcf72",
+    "business_date": "2026-12-09",
+    "correlation_id": "akhil-d10-002-batch",
+    "rules_sha256": "cdb08ee21420b231",
+    "ref_data_sha256": "fde83baa44c69ccb",
+    "rows_in": 6,
+    "file_route": "accepted",
+    "validated": 6,
+    "flagged": 0,
+    "duplicates": 0,
+    "quarantined": {},
+    "balanced": true
+  },
+  "task": "01c1bcfc7daf4fbd94267fdca6d4c98b",
+  "task_exit": 0,
+  "api_statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "event_ids": [
+    "akhil-d10-002-0987700000001-01",
+    "akhil-d10-002-0987700000003-01",
+    "akhil-d10-002-0987700000005-01",
+    "akhil-d10-002-0987700000008-01",
+    "akhil-d10-002-0987700000012-01",
+    "akhil-d10-002-0987700000017-01"
+  ],
+  "tickets": [
+    "098-7700000012",
+    "098-7700000001",
+    "098-7700000003",
+    "098-7700000005",
+    "098-7700000008",
+    "098-7700000017"
+  ],
+  "pnrs": [
+    "MSUAK4",
+    "WK3DEG",
+    "QCJU4K",
+    "5W77ZV",
+    "V6U2YB",
+    "YQXQNR"
+  ]
+}
+
+[exit 0]

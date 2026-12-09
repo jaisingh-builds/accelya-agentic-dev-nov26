@@ -1,0 +1,110 @@
+$ recorded live verification report; see its timestamps and reproducible capstone script
+{
+  "kind": "live synthetic missing-booking probe, not the assessed run",
+  "correlation_id": "akhil-d10-fault-20261209140214",
+  "event_id": "akhil-d10-fault-20261209140214",
+  "message_id": "a8059e6c-e36b-419e-8a8f-bd75cf4db800",
+  "initial": {
+    "source": {
+      "ApproximateNumberOfMessages": "0",
+      "ApproximateNumberOfMessagesNotVisible": "0"
+    },
+    "dlq": {
+      "ApproximateNumberOfMessages": "0",
+      "ApproximateNumberOfMessagesNotVisible": "0"
+    }
+  },
+  "max_receive_count": 5,
+  "visibility_seconds": 180,
+  "disposition": "Synthetic poison retained for investigation; no delete, purge or redrive authorized",
+  "trail": [
+    {
+      "ts": "2026-12-09T14:02:16.264Z",
+      "message": "event.retrying",
+      "event_id": "akhil-d10-fault-20261209140214",
+      "message_id": "a8059e6c-e36b-419e-8a8f-bd75cf4db800",
+      "correlation_id": "akhil-d10-fault-20261209140214",
+      "attempt": 1,
+      "error_type": "BookingNotFound",
+      "error_code": "booking_not_found",
+      "boundary": "sqs(refund_events)->lambda(refund_decider)",
+      "code_version": "5e76ebe"
+    },
+    {
+      "ts": "2026-12-09T14:05:15.250Z",
+      "message": "event.retrying",
+      "event_id": "akhil-d10-fault-20261209140214",
+      "message_id": "a8059e6c-e36b-419e-8a8f-bd75cf4db800",
+      "correlation_id": "akhil-d10-fault-20261209140214",
+      "attempt": 2,
+      "error_type": "BookingNotFound",
+      "error_code": "booking_not_found",
+      "boundary": "sqs(refund_events)->lambda(refund_decider)",
+      "code_version": "5e76ebe"
+    },
+    {
+      "ts": "2026-12-09T14:08:15.286Z",
+      "message": "event.retrying",
+      "event_id": "akhil-d10-fault-20261209140214",
+      "message_id": "a8059e6c-e36b-419e-8a8f-bd75cf4db800",
+      "correlation_id": "akhil-d10-fault-20261209140214",
+      "attempt": 3,
+      "error_type": "BookingNotFound",
+      "error_code": "booking_not_found",
+      "boundary": "sqs(refund_events)->lambda(refund_decider)",
+      "code_version": "5e76ebe"
+    },
+    {
+      "ts": "2026-12-09T14:11:15.288Z",
+      "message": "event.retrying",
+      "event_id": "akhil-d10-fault-20261209140214",
+      "message_id": "a8059e6c-e36b-419e-8a8f-bd75cf4db800",
+      "correlation_id": "akhil-d10-fault-20261209140214",
+      "attempt": 4,
+      "error_type": "BookingNotFound",
+      "error_code": "booking_not_found",
+      "boundary": "sqs(refund_events)->lambda(refund_decider)",
+      "code_version": "5e76ebe"
+    },
+    {
+      "ts": "2026-12-09T14:14:15.367Z",
+      "message": "event.dead_lettering",
+      "event_id": "akhil-d10-fault-20261209140214",
+      "message_id": "a8059e6c-e36b-419e-8a8f-bd75cf4db800",
+      "correlation_id": "akhil-d10-fault-20261209140214",
+      "attempt": 5,
+      "error_type": "BookingNotFound",
+      "error_code": "booking_not_found",
+      "boundary": "sqs(refund_events)->lambda(refund_decider)",
+      "code_version": "5e76ebe"
+    }
+  ],
+  "current": {
+    "source": {
+      "ApproximateNumberOfMessages": "0",
+      "ApproximateNumberOfMessagesNotVisible": "0"
+    },
+    "dlq": {
+      "ApproximateNumberOfMessages": "1",
+      "ApproximateNumberOfMessagesNotVisible": "0"
+    }
+  },
+  "dlq_observation": {
+    "message_id": "a8059e6c-e36b-419e-8a8f-bd75cf4db800",
+    "observed_at": "2026-12-09T14:17:18.783942+00:00",
+    "method": "SQS receive metadata only, VisibilityTimeout=0, no delete",
+    "attributes": {
+      "SenderId": "AIDASXBGQYV4THKYYIDGK",
+      "ApproximateFirstReceiveTimestamp": "1796824935032",
+      "ApproximateReceiveCount": "6",
+      "SentTimestamp": "1796824935032",
+      "SequenceNumber": "18906731487535343616",
+      "MessageDeduplicationId": "a8059e6c-e36b-419e-8a8f-bd75cf4db800",
+      "MessageGroupId": "PZN9A1",
+      "DeadLetterQueueSourceArn": "arn:aws:sqs:us-east-1:<account>:accelya-m8-akhil-refund-events.fifo"
+    }
+  },
+  "verified": true
+}
+
+[exit 0]

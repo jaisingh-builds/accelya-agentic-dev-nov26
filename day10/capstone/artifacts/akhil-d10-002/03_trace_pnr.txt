@@ -1,0 +1,7 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day9/scripts/insights.py trace 870 --run akhil-d10-002-5W77ZV
+  timestamp=13:05:58  log=/aws/lambda/m8 refund-decider  level=INFO  message=batch.archived  correlation_id=akhil-d10-002-5W77ZV
+  timestamp=13:05:58  log=/aws/lambda/m8 refund-decider  level=INFO  message=inference.scored  correlation_id=akhil-d10-002-5W77ZV
+  timestamp=13:05:58  log=/aws/lambda/m8 refund-decider  level=INFO  message=refund.decided  correlation_id=akhil-d10-002-5W77ZV
+3 row(s); scanned 25 log lines in 3 group(s), last 870 min
+
+[exit 0]

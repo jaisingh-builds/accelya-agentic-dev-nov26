@@ -1,0 +1,11 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day10/scripts/athena10.py day10\capstone\sql\11_reconcile.sql --run akhil-d10-002
+  event_id                        receipts  emissions  status
+  akhil-d10-002-0987700000001-01  2         1          OK
+  akhil-d10-002-0987700000003-01  2         1          OK
+  akhil-d10-002-0987700000005-01  2         1          OK
+  akhil-d10-002-0987700000008-01  2         1          OK
+  akhil-d10-002-0987700000012-01  2         1          OK
+  akhil-d10-002-0987700000017-01  2         1          OK
+SUCCEEDED  rows=6  scanned=4179 bytes  id=c48641d7-7152-446a-b600-105711f95f99
+
+[exit 0]

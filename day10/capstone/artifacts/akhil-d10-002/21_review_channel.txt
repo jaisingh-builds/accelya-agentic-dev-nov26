@@ -1,0 +1,102 @@
+$ SNS subscription + CloudWatch delivery metrics; optional zero-visibility peek, never delete
+{
+  "subscriptions": [
+    {
+      "endpoint": "accelya-m8-akhil-review-inbox",
+      "filter": "{\"decision\":[\"MANUAL_REVIEW\"]}"
+    }
+  ],
+  "metrics_are_aggregate_not_proof_of_human_resolution": true,
+  "metrics": {
+    "NumberOfMessagesPublished": [
+      {
+        "timestamp": "2026-12-09T13:05:00+00:00",
+        "sum": 6.0
+      }
+    ],
+    "NumberOfMessagesSent": [
+      {
+        "timestamp": "2026-12-09T12:55:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:00:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:05:00+00:00",
+        "sum": 1.0
+      },
+      {
+        "timestamp": "2026-12-09T13:10:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:15:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:20:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:25:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:30:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:35:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:40:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:45:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:50:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T13:55:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T14:00:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T14:05:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T14:10:00+00:00",
+        "sum": 0.0
+      },
+      {
+        "timestamp": "2026-12-09T14:15:00+00:00",
+        "sum": 0.0
+      }
+    ]
+  },
+  "peek_method": "VisibilityTimeout=0; no delete; receive counters may increment; body never persisted",
+  "matching_notifications": [
+    {
+      "sqs_message_id": "9df8309f-b094-4ae2-b894-269c8ebbfb9f",
+      "event_id": "akhil-d10-002-0987700000012-01",
+      "correlation_id": "akhil-d10-002-MSUAK4",
+      "decision": "MANUAL_REVIEW",
+      "refund_rule_id": "R-HIGHVALUE",
+      "pnr": "MS****"
+    }
+  ],
+  "peek_delivery_sample_count": 3
+}
+
+[exit 0]

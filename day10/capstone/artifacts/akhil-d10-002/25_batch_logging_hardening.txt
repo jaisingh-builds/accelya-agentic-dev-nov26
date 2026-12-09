@@ -1,0 +1,53 @@
+$ recorded live verification report; see its timestamps and reproducible capstone script
+{
+  "verified_at": "2026-12-09T14:17:38.488150+00:00",
+  "role": "accelya-m4-akhil-processor-role",
+  "managed_policies": [],
+  "stack_updated_at": "2026-12-09T14:09:44.245000+00:00",
+  "verification_window": "streams created since the completed stack update, including earlier verification attempts",
+  "logging_policy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Action": [
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ],
+        "Resource": "arn:aws:logs:us-east-1:<account>:log-group:/aws/lambda/accelya-m4-akhil-processor:*",
+        "Effect": "Allow"
+      }
+    ]
+  },
+  "empty_batch_invocations": [
+    200,
+    200,
+    200,
+    200
+  ],
+  "fresh_log_streams": [
+    {
+      "name": "2026/12/09/[$LATEST]0f890f05e117475799502d976508a0e8",
+      "creation_time": 1796825427898,
+      "event_count": 7
+    },
+    {
+      "name": "2026/12/09/[$LATEST]fcaca86d4e2a4d269c4b172d21951675",
+      "creation_time": 1796825433473,
+      "event_count": 13
+    },
+    {
+      "name": "2026/12/09/[$LATEST]8c96293cf02e49cfaa295d17c887e639",
+      "creation_time": 1796825434405,
+      "event_count": 4
+    },
+    {
+      "name": "2026/12/09/[$LATEST]29b9e16ec37543b68a80ac84a6eb0b05",
+      "creation_time": 1796825430573,
+      "event_count": 4
+    }
+  ],
+  "scope": "m4 processor logging only; platform log delivery from empty Records invocations, no ticket upload",
+  "verified": true
+}
+
+[exit 0]

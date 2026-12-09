@@ -1,0 +1,5 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day10/scripts/athena10.py day10\capstone\sql\12_over_refund.sql --run akhil-d10-002
+  event_id  ticket_number  currency  refund_amount  fare_amount
+SUCCEEDED  rows=0  scanned=3029 bytes  id=e27fa40d-524c-4da7-9421-bed89c0839c3
+
+[exit 0]

@@ -1,0 +1,88 @@
+$ recorded replay report from original local run (not replayed during collection)
+{
+  "run": "akhil-d10-002",
+  "replay_correlation": "akhil-d10-002-replay-29d3a5f7",
+  "sent": [
+    "akhil-d10-002-0987700000001-01",
+    "akhil-d10-002-0987700000003-01",
+    "akhil-d10-002-0987700000005-01",
+    "akhil-d10-002-0987700000008-01",
+    "akhil-d10-002-0987700000012-01",
+    "akhil-d10-002-0987700000017-01"
+  ],
+  "outcomes": [
+    {
+      "ts": "2026-12-09T13:09:34.366Z",
+      "message": "refund.duplicate_skipped",
+      "event_id": "akhil-d10-002-0987700000001-01",
+      "correlation_id": "akhil-d10-002-replay-29d3a5f7-WK3DEG",
+      "message_id": "d4345a30-a6d2-4c03-b803-66d58796251e"
+    },
+    {
+      "ts": "2026-12-09T13:09:34.441Z",
+      "message": "refund.duplicate_skipped",
+      "event_id": "akhil-d10-002-0987700000003-01",
+      "correlation_id": "akhil-d10-002-replay-29d3a5f7-QCJU4K",
+      "message_id": "1c013661-6b01-4edb-ab45-56d6162fc0bd"
+    },
+    {
+      "ts": "2026-12-09T13:09:34.660Z",
+      "message": "refund.duplicate_skipped",
+      "event_id": "akhil-d10-002-0987700000005-01",
+      "correlation_id": "akhil-d10-002-replay-29d3a5f7-5W77ZV",
+      "message_id": "00fa4571-f2ed-47b6-92b5-a513f23aa067"
+    },
+    {
+      "ts": "2026-12-09T13:09:34.870Z",
+      "message": "refund.duplicate_skipped",
+      "event_id": "akhil-d10-002-0987700000008-01",
+      "correlation_id": "akhil-d10-002-replay-29d3a5f7-V6U2YB",
+      "message_id": "f2744638-e339-459e-adf2-cc6df3de424f"
+    },
+    {
+      "ts": "2026-12-09T13:09:35.099Z",
+      "message": "refund.duplicate_skipped",
+      "event_id": "akhil-d10-002-0987700000012-01",
+      "correlation_id": "akhil-d10-002-replay-29d3a5f7-MSUAK4",
+      "message_id": "202334b9-a425-46aa-83e2-663e662a10d0"
+    },
+    {
+      "ts": "2026-12-09T13:09:35.285Z",
+      "message": "refund.duplicate_skipped",
+      "event_id": "akhil-d10-002-0987700000017-01",
+      "correlation_id": "akhil-d10-002-replay-29d3a5f7-YQXQNR",
+      "message_id": "98e5fc06-3be3-44a1-b99d-038a6f872543"
+    }
+  ],
+  "before": {
+    "idempotency": {
+      "count": 6,
+      "sha256": "ab23ec9c0e390580d40bd083c875ea1021533895e2997f276f9d0662ce3f5181"
+    },
+    "tickets": {
+      "count": 6,
+      "sha256": "1fb9b98977f870c2ed159c6d11f5ccf8960977745e26eb30636fc7d916107288"
+    },
+    "decisions": {
+      "objects": 1,
+      "sha256": "c3f079e1d392197fdc3a6861fa9eb4519e37f4f6d71539f5c568b1c63a47fe07"
+    }
+  },
+  "after": {
+    "idempotency": {
+      "count": 6,
+      "sha256": "ab23ec9c0e390580d40bd083c875ea1021533895e2997f276f9d0662ce3f5181"
+    },
+    "tickets": {
+      "count": 6,
+      "sha256": "1fb9b98977f870c2ed159c6d11f5ccf8960977745e26eb30636fc7d916107288"
+    },
+    "decisions": {
+      "objects": 1,
+      "sha256": "c3f079e1d392197fdc3a6861fa9eb4519e37f4f6d71539f5c568b1c63a47fe07"
+    }
+  },
+  "verdict": "UNCHANGED"
+}
+
+[exit 0]

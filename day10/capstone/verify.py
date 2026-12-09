@@ -42,8 +42,17 @@ def main():
     if results['12_over_refund.sql']['rows']:
         raise AssertionError('Over-refund or missing curated ticket detected')
     settlement = results['13_projected_settlement.sql']['rows']
-    if len(settlement) != 6 or any(r['status'] == 'UNDECIDED' for r in settlement):
-        raise AssertionError('Settlement must contain six decided tickets')
+    if len(settlement) != 6 or any(r['status'] in ('UNDECIDED', 'DATA_ERROR') for r in settlement):
+        raise AssertionError('Settlement must contain six valid decided tickets')
+    if len({(r['ticket_number'], r['currency']) for r in settlement}) != 6:
+        raise AssertionError('Settlement duplicated an issued ticket')
+    for total in results['14_settlement_totals.sql']['rows']:
+        rows = [r for r in settlement if r['currency'] == total['currency']]
+        if int(total['data_errors']) or int(total['tickets']) != len(rows):
+            raise AssertionError('Settlement totals contain invalid or duplicated tickets')
+        for field, source in [('gross', 'fare_amount'), ('approved_refunds', 'approved_refund'), ('projected_net', 'projected_net')]:
+            if Decimal(total[field]) != sum((Decimal(r[source]) for r in rows), Decimal('0.00')):
+                raise AssertionError('Settlement totals differ from the per-ticket rows')
     for r in settlement:
         if Decimal(r['fare_amount']) - Decimal(r['approved_refund']) != Decimal(r['projected_net']):
             raise AssertionError('Settlement arithmetic differs')

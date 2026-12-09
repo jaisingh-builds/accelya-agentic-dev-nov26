@@ -1,0 +1,8 @@
+$ C:\AWS\Agentic-AI-AWS\accelya-agentic-dev-nov26\.venv\Scripts\python.exe day8/tests/run_tests.py
+  PASS  decide    24/24
+  PASS  risk      23/23
+  PASS  decider   35/35
+
+Day 8: decide 24/24, risk 23/23, decider 35/35  ->  READY TO DEPLOY
+
+[exit 0]

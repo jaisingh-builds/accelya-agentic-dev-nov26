@@ -1,0 +1,78 @@
+$ iam:ListAttachedRolePolicies/ListRolePolicies/GetRolePolicy (read only)
+{
+  "accelya-m4-akhil-processor-role": {
+    "managed": [],
+    "inline": {
+      "own-log-streams": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": [
+              "logs:CreateLogStream",
+              "logs:PutLogEvents"
+            ],
+            "Resource": "arn:aws:logs:us-east-1:<account>:log-group:/aws/lambda/accelya-m4-akhil-processor:*",
+            "Effect": "Allow"
+          }
+        ]
+      },
+      "zones": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "s3:GetObject",
+            "Resource": [
+              "arn:aws:s3:::accelya-m4-akhil-<account>/raw/*",
+              "arn:aws:s3:::accelya-m4-akhil-<account>/manifests/*"
+            ],
+            "Effect": "Allow"
+          },
+          {
+            "Condition": {
+              "StringLike": {
+                "s3:prefix": [
+                  "raw/*",
+                  "manifests/*"
+                ]
+              }
+            },
+            "Action": "s3:ListBucket",
+            "Resource": "arn:aws:s3:::accelya-m4-akhil-<account>",
+            "Effect": "Allow"
+          },
+          {
+            "Action": "s3:PutObject",
+            "Resource": [
+              "arn:aws:s3:::accelya-m4-akhil-<account>/validated/*",
+              "arn:aws:s3:::accelya-m4-akhil-<account>/quarantine/*",
+              "arn:aws:s3:::accelya-m4-akhil-<account>/manifests/*"
+            ],
+            "Effect": "Allow"
+          },
+          {
+            "Action": "sqs:SendMessage",
+            "Resource": "arn:aws:sqs:us-east-1:<account>:accelya-m4-akhil-processor-dlq",
+            "Effect": "Allow"
+          }
+        ]
+      }
+    }
+  },
+  "accelya-m8-akhil-api-sqs-role": {
+    "managed": [],
+    "inline": {
+      "send-to-refund-events-only": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sqs:SendMessage",
+            "Resource": "arn:aws:sqs:us-east-1:<account>:accelya-m8-akhil-refund-events.fifo",
+            "Effect": "Allow"
+          }
+        ]
+      }
+    }
+  }
+}
+
+[exit 0]
