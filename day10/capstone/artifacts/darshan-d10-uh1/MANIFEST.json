@@ -1,0 +1,30 @@
+{
+ "run_id": "darshan-d10-uh1",
+ "account": "AI sandbox 590183761361 (Day 9 estate: the same m4 / m5 / m8 code as the Day 10 capstone)",
+ "collected_at": "2026-12-09T14:55:00Z",
+ "files": {
+  "unhappy_check.txt": {
+   "command": "python3 day10/capstone/unhappy_paths.py check --run darshan-d10-uh1  (6/6 PASS)"
+  },
+  "alarm_history.txt": {
+   "command": "python3 day9/scripts/alarms.py --history"
+  },
+  "ops_inbox.txt": {
+   "command": "python3 day9/scripts/ops_inbox.py"
+  },
+  "queues.txt": {
+   "command": "bash day9/scripts/queues.sh"
+  },
+  "cleanup_day9.txt": {
+   "command": "bash day9/scripts/cleanup_day9.sh darshan  (left-overs check empty, exit 0)"
+  },
+  "darshan-d10-uh1-unhappy.json": {
+   "command": "run record written by unhappy_paths.py (stale + poison)"
+  }
+ },
+ "stories": {
+  "stale": "A (now) decided MANUAL_REVIEW R-NOMODEL (cold endpoint timed out: the model fallback, live); B (same ticket, 1 h earlier) = REJECT R-STALE; ticket item sha256 identical before/after B",
+  "poison": "ticket 098-9900000001 not in the booking reference: BookingNotFound on attempts 1-5, event.retrying x4 + event.dead_lettering, events DLQ = 1; oldest-message-age ALARM at +6m50s, dlq-not-empty ALARM at +17m12s",
+  "cleanup": "all stacks deleted, left-overs check printed nothing"
+ }
+}

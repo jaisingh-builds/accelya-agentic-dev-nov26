@@ -1,0 +1,6 @@
+$ bash day9/scripts/cleanup_day9.sh darshan   (2026-12-09T14:54:45Z, account 590183761361)
+Deleting stack accelya-m9-darshan ...
+Deleting m4, m5 and m8 in parallel (about 4 minutes) ...
+Left-overs check (should print nothing):
+Done.
+[exit 0]

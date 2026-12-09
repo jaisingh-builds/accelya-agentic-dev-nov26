@@ -1,0 +1,9 @@
+  poison  2026-12-09T14:47:14.608Z  event.dead_lettering  attempt 5  BookingNotFound / booking_not_found  code_version 18d00e6
+  poison  events DLQ: 1 visible
+  PASS  stale: A decided, not stale (MANUAL_REVIEW R-NOMODEL)
+  PASS  stale: B (earlier timestamp) = REJECT R-STALE
+  PASS  stale: ticket item unchanged by B (and still unchanged now)
+  PASS  poison: every attempt is BookingNotFound
+  PASS  poison: attempts 1-4 event.retrying, attempt 5 event.dead_lettering
+  PASS  poison: the message reached the events DLQ
+unhappy paths: 6/6 PASS

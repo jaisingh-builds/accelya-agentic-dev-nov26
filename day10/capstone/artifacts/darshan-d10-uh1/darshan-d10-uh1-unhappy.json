@@ -1,0 +1,27 @@
+{
+ "run": "darshan-d10-uh1",
+ "poison": {
+  "ticket": "098-9900000001",
+  "event_id": "evt-PZNDRS-P-d7833e",
+  "correlation_id": "darshan-d10-uh1-poison-PZNDRS",
+  "sent_at": 1796826914456,
+  "http": 200
+ },
+ "stale": {
+  "ticket": "098-7700000003",
+  "pnr": "QCJU4K",
+  "correlation_id": "darshan-d10-uh1-stale-QCJU4K",
+  "event_a": "evt-QCJU4K-A-d7833e",
+  "event_b": "evt-QCJU4K-B-d7833e",
+  "a": [
+   "MANUAL_REVIEW",
+   "R-NOMODEL"
+  ],
+  "b": [
+   "REJECT",
+   "R-STALE"
+  ],
+  "ticket_before_sha256": "813e712b1f8f638a39cab332a01460c3c857d4659ffb2f58c69cf15d4f844a7c",
+  "ticket_after_sha256": "813e712b1f8f638a39cab332a01460c3c857d4659ffb2f58c69cf15d4f844a7c"
+ }
+}
