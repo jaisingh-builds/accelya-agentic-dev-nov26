@@ -55,13 +55,16 @@ Resources:
           - Effect: Allow
             Principal: { Service: lambda.amazonaws.com }
             Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
         - PolicyName: zones
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
+              - Effect: Allow                  # write logs to its own log group only (the stack creates the group)
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt ProcessorLogGroup.Arn
               - Effect: Allow                  # read the input and the previous manifest
                 Action: s3:GetObject
                 Resource:
@@ -82,12 +85,12 @@ Resources:
                 Action: sqs:SendMessage
                 Resource: !GetAtt ProcessorDLQ.Arn
 
-  # Lab 4: retention is a deliberate setting. As shipped, this log group keeps logs FOREVER
-  # ("Never Expire"). Add RetentionInDays, redeploy and prove it with describe-log-groups.
+  # Retention is a deliberate setting, not "Never Expire".
   ProcessorLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub '/aws/lambda/accelya-m4-${LearnerId}-processor'
+      RetentionInDays: 14
 
   ProcessorFunction:
     Type: AWS::Serverless::Function
