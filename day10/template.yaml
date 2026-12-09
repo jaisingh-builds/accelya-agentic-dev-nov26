@@ -1,0 +1,158 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Module 10 - the capstone's analytics layer, one stack per learner: accelya-m10-<id>.
+  Owns no data: three Glue tables over what the estate already wrote, and an Athena workgroup.
+    archive          s3://<m8 bucket>/archive/     every SQS message the decider received (step 5a), replays included
+    decisions        s3://<m8 bucket>/decisions/   every decision record the decider emitted (step 5g)
+    curated_tickets  s3://<m5 bucket>/curated/ticket_issue/   the Module 5 curated Parquet (ticket issue = the money owed)
+  Partition projection on every table: no crawler, no MSCK REPAIR, no partitions to add.
+
+Parameters:
+  LearnerId:
+    Type: String
+    AllowedPattern: '^[a-z0-9-]{2,20}$'
+
+Resources:
+  Database:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub
+          - 'accelya_m10_${Id}'
+          - Id: !Join ['_', !Split ['-', !Ref LearnerId]]      # Glue needs underscores
+        Description: Module 10 capstone - archive, decisions, curated tickets
+
+  ArchiveTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref Database
+      TableInput:
+        Name: archive
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: json
+          projection.enabled: 'true'
+          projection.ingest_dt.type: date
+          projection.ingest_dt.format: yyyy-MM-dd
+          projection.ingest_dt.range: '2026-11-01,NOW'
+          projection.ingest_dt.interval: '1'
+          projection.ingest_dt.interval.unit: DAYS
+          storage.location.template: !Sub 's3://accelya-m8-${LearnerId}-refund-data-${AWS::AccountId}/archive/ingest_dt=${!ingest_dt}/'
+        PartitionKeys:
+          - {Name: ingest_dt, Type: string}
+        StorageDescriptor:
+          Location: !Sub 's3://accelya-m8-${LearnerId}-refund-data-${AWS::AccountId}/archive/'
+          InputFormat: org.apache.hadoop.mapred.TextInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.openx.data.jsonserde.JsonSerDe
+            Parameters: {ignore.malformed.json: 'true'}
+          Columns:
+            - {Name: message_id, Type: string}
+            - {Name: correlation_id, Type: string}
+            - {Name: sent_timestamp, Type: string}
+            - {Name: message_group_id, Type: string}
+            - {Name: body, Type: string, Comment: 'the event JSON exactly as received: json_extract_scalar(body, ''$.event_id'')'}
+
+  DecisionsTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref Database
+      TableInput:
+        Name: decisions
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: json
+          projection.enabled: 'true'
+          projection.ingest_dt.type: date
+          projection.ingest_dt.format: yyyy-MM-dd
+          projection.ingest_dt.range: '2026-11-01,NOW'
+          projection.ingest_dt.interval: '1'
+          projection.ingest_dt.interval.unit: DAYS
+          storage.location.template: !Sub 's3://accelya-m8-${LearnerId}-refund-data-${AWS::AccountId}/decisions/ingest_dt=${!ingest_dt}/'
+        PartitionKeys:
+          - {Name: ingest_dt, Type: string}
+        StorageDescriptor:
+          Location: !Sub 's3://accelya-m8-${LearnerId}-refund-data-${AWS::AccountId}/decisions/'
+          InputFormat: org.apache.hadoop.mapred.TextInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.openx.data.jsonserde.JsonSerDe
+            Parameters: {ignore.malformed.json: 'true'}
+          Columns:
+            - {Name: decision_id, Type: string}
+            - {Name: event_id, Type: string}
+            - {Name: correlation_id, Type: string}
+            - {Name: pnr, Type: string}
+            - {Name: ticket_number, Type: string}
+            - {Name: currency, Type: string}
+            - {Name: cancellation_timestamp, Type: string}
+            - {Name: schema_version, Type: string}
+            - {Name: decision, Type: string}
+            - {Name: refund_rule_id, Type: string}
+            - {Name: refund_amount, Type: string, Comment: 'money as a string in the record: CAST(refund_amount AS DECIMAL(12,2))'}
+            - {Name: pins, Type: 'struct<rules_sha256:string,ref_data_sha256:string,code_version:string,model_version:string>'}
+
+  CuratedTicketsTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref Database
+      TableInput:
+        Name: curated_tickets
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: parquet
+          projection.enabled: 'true'
+          projection.settlement_date.type: date
+          projection.settlement_date.format: yyyy-MM-dd
+          projection.settlement_date.range: '2026-11-01,NOW+6MONTHS'
+          projection.settlement_date.interval: '1'
+          projection.settlement_date.interval.unit: DAYS
+          projection.airline_code.type: enum
+          projection.airline_code.values: 'AI,BA,EK,UA'
+          storage.location.template: !Sub 's3://accelya-m5-${LearnerId}-${AWS::AccountId}/curated/ticket_issue/settlement_date=${!settlement_date}/airline_code=${!airline_code}/'
+        PartitionKeys:
+          - {Name: settlement_date, Type: string}
+          - {Name: airline_code, Type: string}
+        StorageDescriptor:
+          Location: !Sub 's3://accelya-m5-${LearnerId}-${AWS::AccountId}/curated/ticket_issue/'
+          InputFormat: org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
+          Columns:                                    # the Module 5 curated schema (day5/sql/01_create_curated.sql)
+            - {Name: pnr, Type: string}
+            - {Name: ticket_number, Type: string}
+            - {Name: airline_name, Type: string}
+            - {Name: fare_class, Type: string}
+            - {Name: origin, Type: string}
+            - {Name: destination, Type: string}
+            - {Name: issue_date, Type: date}
+            - {Name: fare_amount, Type: 'decimal(12,2)'}
+            - {Name: currency, Type: string}
+            - {Name: agency_iata, Type: string}
+            - {Name: flags, Type: string}
+            - {Name: business_date, Type: date}
+            - {Name: source_key, Type: string}
+            - {Name: source_line, Type: int}
+
+  WorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: !Sub 'accelya-m10-${LearnerId}'
+      RecursiveDeleteOption: true
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        PublishCloudWatchMetricsEnabled: true
+        BytesScannedCutoffPerQuery: 104857600          # 100 MB
+        ResultConfiguration:
+          OutputLocation: !Sub 's3://accelya-m8-${LearnerId}-refund-data-${AWS::AccountId}/athena-results/m10/'
+          EncryptionConfiguration: {EncryptionOption: SSE_S3}
+
+Outputs:
+  Database: {Value: !Ref Database}
+  WorkGroup: {Value: !Ref WorkGroup}

@@ -1,0 +1,77 @@
+{
+ "_note": "Golden decisions for day10/tests/golden_events.py, reviewed by the trainer (2026-12-04). Don't edit: if a rule, threshold or model pin changes on purpose, regenerate it in a PR with a decision-diff (H5).",
+ "decisions": [
+  {
+   "decision_id": "evt-MSUAK4-01",
+   "event_id": "evt-MSUAK4-01",
+   "decision": "MANUAL_REVIEW",
+   "refund_rule_id": "R-HIGHVALUE",
+   "refund_amount": "55714.99",
+   "currency": "INR",
+   "ticket_number": "098-7700000012"
+  },
+  {
+   "decision_id": "evt-QCJU4K-01",
+   "event_id": "evt-QCJU4K-01",
+   "decision": "APPROVE",
+   "refund_rule_id": "R-FLEX",
+   "refund_amount": "5028.00",
+   "currency": "INR",
+   "ticket_number": "098-7700000004"
+  },
+  {
+   "decision_id": "evt-QCJU4K-01-conflict-f4b1ce0e",
+   "event_id": "evt-QCJU4K-01",
+   "decision": "MANUAL_REVIEW",
+   "refund_rule_id": "R-CONFLICT",
+   "refund_amount": "0.00",
+   "currency": "INR",
+   "ticket_number": "098-7700000004"
+  },
+  {
+   "decision_id": "evt-V6U2YB-02",
+   "event_id": "evt-V6U2YB-02",
+   "decision": "REJECT",
+   "refund_rule_id": "R-STALE",
+   "refund_amount": "0.00",
+   "currency": "INR",
+   "ticket_number": "098-7700000008"
+  },
+  {
+   "decision_id": "evt-V6U2YB-03",
+   "event_id": "evt-V6U2YB-03",
+   "decision": "APPROVE",
+   "refund_rule_id": "R-FLEX",
+   "refund_amount": "5918.99",
+   "currency": "INR",
+   "ticket_number": "098-7700000008"
+  },
+  {
+   "decision_id": "evt-V6U2YB-05",
+   "event_id": "evt-V6U2YB-05",
+   "decision": "REJECT",
+   "refund_rule_id": "R-INVALID",
+   "refund_amount": "0.00",
+   "currency": null,
+   "ticket_number": null
+  },
+  {
+   "decision_id": "evt-YKJBAG-01",
+   "event_id": "evt-YKJBAG-01",
+   "decision": "APPROVE",
+   "refund_rule_id": "R-SAVER",
+   "refund_amount": "3071.63",
+   "currency": "INR",
+   "ticket_number": "098-7700000022"
+  },
+  {
+   "decision_id": "evt-YKJBAG-02",
+   "event_id": "evt-YKJBAG-02",
+   "decision": "REJECT",
+   "refund_rule_id": "R-DUPREFUND",
+   "refund_amount": "0.00",
+   "currency": "INR",
+   "ticket_number": "098-7700000022"
+  }
+ ]
+}
