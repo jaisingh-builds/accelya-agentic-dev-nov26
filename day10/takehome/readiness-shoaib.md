@@ -98,6 +98,3 @@ The assistant read `day10/takehome/README.md`, `ARCHITECTURE.md` and the checkli
 - *"Replace API-key auth with mTLS or IAM as a top-three change."* Kept as a row-9 RISK, not a top-three change:
   the producer is the airline's own baggage system. The concrete money failures (double payment, wrong cap,
   retry loop) are the bigger risk to fix first.
-
-> TODO before submitting (individual work): re-read every row and change anything you don't agree with. Keep or
-> replace the two rejected findings above with your own judgement: the take-home asks which findings YOU rejected.
