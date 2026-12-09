@@ -46,23 +46,23 @@ from its decision back to its file in one Athena join, with no added log volume.
 
 | Query | Result | Healthy? (why) |
 |---|---|---|
-| 11 reconcile by ID: rows, statuses (all OK? any MISSING / EXTRA / OVERLAP, which IDs) | | |
-| 12 over-refund (expect 0 rows) | | |
-| 13 projected settlement: your PNR's row (fare, decision, refund, projected net) | | |
-| 14 settlement totals: gross, refunds, net, awaiting review | | |
-| 15 open reviews | | |
+| 11 reconcile by ID: rows, statuses (all OK? any MISSING / EXTRA / OVERLAP, which IDs) | 6 rows, all `OK` (archived 1, decisions 1 each): evt-373FLL-d10, evt-6DP5J9-d10, evt-AFSFK3-d10, evt-ALW79U-d10, evt-CNM3LT-d10, evt-ZBBCXG-d10. No MISSING, EXTRA or OVERLAP. Same result after the replay. | Healthy: matched by event ID, not by count. The query counts originals only (correlation_id without `-replay`); after the replay the archive holds 12 lines for the run, 6 of them replays. |
+| 12 over-refund (expect 0 rows) | 0 rows | Healthy: no refund is above its fare. FLEX refunds equal the fare (100%), SAVER refunds are 75%, and the held R-HIGHVALUE amount equals its fare, not more. |
+| 13 projected settlement: your PNR's row (fare, decision, refund, projected net) | 373FLL, ticket 098-7700000021: fare 11,624.50 INR, APPROVE R-FLEX, refund approved 11,624.50, awaiting review 0.00, projected net 0.00 | Healthy: R-FLEX refunds 100% of the fare, so the projected net is 0.00. The other five rows follow the same formula (for example ALW79U: R-SAVER, 75% of 8,037.00 = 6,027.75, net 2,009.25). |
+| 14 settlement totals: gross, refunds, net, awaiting review | INR: 6 tickets, 0 without a curated row, gross 124,737.25, refunds approved 37,729.00, projected net 87,008.25, awaiting review 84,078.25 | Healthy: `tickets_without_curated_row` is 0, so no ticket is missing from the gross. Gross - approved refunds = net (124,737.25 - 37,729.00 = 87,008.25). The held 84,078.25 is NOT deducted. |
+| 15 open reviews | 1 row: evt-6DP5J9-d10, PNR 6DP5J9, ticket 098-7700000238, R-HIGHVALUE, 84,078.25 held | Healthy: the only MANUAL_REVIEW of the run, and it is the high-value ticket I expected. It stays open until a person decides; no reviewer outcome is stored in `decisions`. |
 
 ## 3. Replay (Lab 3)
 
 | Check | Before | After |
 |---|---|---|
-| Before: idempotency / tickets / decisions (your fingerprint) | | |
-| Your replay: events sent | – | |
-| Outcomes of THIS replay in the decider log (all of them) | – | |
-| Your reconciliation query: every event ID OK | | |
-| After vs before: verdict | – | |
-| `day10/tests/run_tests.py`: determinism | | |
+| Before: idempotency / tickets / decisions (your fingerprint) | idempotency 6 rows `c1d1a4554c70230d` · tickets 6 rows `23425a7e12c69d73` · decisions 6 rows `b4e0b16867a93e4e` | idempotency 6 rows `c1d1a4554c70230d` · tickets 6 rows `23425a7e12c69d73` · decisions 6 rows `b4e0b16867a93e4e` (all three identical) |
+| Your replay: events sent | – | 6 (one per event, MessageGroupId = PNR, new MessageDeduplicationId, correlation_id `<run>-<PNR>-replay`) |
+| Outcomes of THIS replay in the decider log (all of them) | – | `refund.duplicate_skipped` = 6 of 6; no `refund.decided`, `refund.conflict`, `refund.reemitted` or retry lines |
+| Your reconciliation query: every event ID OK | 6 of 6 `OK` | 6 of 6 `OK` (re-run after the replay) |
+| After vs before: verdict | – | UNCHANGED (`replay.py` checked all three fingerprints and the outcome counts, after waiting 75 s for Firehose) |
+| `day10/tests/run_tests.py`: determinism | 3/3 DETERMINISTIC | 3/3 DETERMINISTIC (run after the replay) |
 
-**The two claims, kept apart:** replay idempotency (this run, this state) holds because: ___ · fresh-state determinism (local test) holds because: ___
+**The two claims, kept apart:** replay idempotency (this run, this state) holds because: every replayed event_id already has an idempotency record with the same payload hash and `emitted = true`, so step 5b in the decider logs `refund.duplicate_skipped` and returns before any model call, ticket update or emit. The replay sent the archived body byte-for-byte, so the hash matched (a changed body would have been R-CONFLICT). · fresh-state determinism (local test) holds because: `decide()` is a pure function (no clock, no AWS, no randomness) and the rules, reference data and model version are pinned in every decision record, so the same events give the same decisions on empty state; `run_tests.py` proves it locally (3/3).
 
-**What would NOT survive a replay** (one thing, and where the reference architecture deals with it):
+**What would NOT survive a replay** (one thing, and where the reference architecture deals with it): the idempotency records. They expire after 90 days (`TTL_DAYS = 90` in `day8/src/decider/store.py`; the architecture calls it the recovery replay horizon). Replaying an older event would find no record, so it would be decided again, maybe under different rules or a different model, and could move money twice. The reference architecture deals with it in hop 10: recovery mode is limited to a window of at most 90 days, and for anything older it uses correction mode, which sends new `refund_correction` events and never re-drives old events through the money path (H6).
