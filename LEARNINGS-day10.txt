@@ -1,0 +1,254 @@
+DAY 10 - END-TO-END CAPSTONE: WHAT I LEARNED
+=============================================
+Learner: vishal   Run: vishal-d10-001   Date: 2026-12-09   Branch: day10-vishal
+Evidence: day10/design/m10-trace-vishal.md, day10/capstone/, day10/runs/ (git-ignored)
+
+
+0. THE ONE-LINE SUMMARY
+-----------------------
+Nine days built separate pieces (batch validation, container enrichment, event-driven refund decisions,
+an ML risk model, observability). Day 10 connected them into one flow, then proved three things using only
+the platform's own evidence (logs, the archive, Athena), never "trust me":
+  1. TRACE    - one ticket can be followed hop by hop in CloudWatch alone.
+  2. ACCOUNT  - every event ID is decided exactly once, no refund exceeds its fare, the money adds up.
+  3. REPLAY   - sending the same events again changes nothing downstream.
+
+
+1. THE FLOW I BUILT (capstone_flow.py)
+--------------------------------------
+  booking (seeded ref data)
+     -> ticket_issue_AI_2026-12-09_vishal-d10-001.csv   (6 tickets, Module 4 columns)
+     -> [Module 4] S3 raw/ -> Lambda processor -> validated/ + manifest         cid: <run>-batch
+     -> [wire 4->5] copy validated/ object from the m4 bucket to the m5 bucket
+     -> [Module 5] ECS Fargate task "enrich" -> curated/ Parquet                cid: <run>-job
+     -> warm the SageMaker endpoint
+     -> [Modules 6-8] API Gateway -> SQS FIFO -> Lambda decider (+ SageMaker)   cid: <run>-<PNR>
+
+Lessons:
+  * Integration is where the bugs live. Every module worked alone; the capstone's job was the glue:
+    naming conventions, prefixes, correlation ids, waiting for asynchronous steps.
+  * Validate before you send. I ran Module 4's own validator locally on the CSV first (same rules file,
+    same code). A file that will be quarantined is caught in 1 second instead of after an upload + trace.
+  * Asynchronous steps need an explicit "done" signal, not a sleep:
+      - Module 4: wait for the manifest object (and check file_route=accepted, balanced=true, 6 validated).
+      - Module 5: ECS waiter tasks_stopped + container exitCode == 0 (STOPPED alone is not success).
+      - Modules 6-8: HTTP 200 only means "queued"; the decision is proven later in logs / Athena.
+  * Pick test data on purpose. I chose one high-value BUSINESS fare (>= 50,000 INR) to guarantee a
+    MANUAL_REVIEW R-HIGHVALUE, plus FLEX and SAVER fares, and skipped tickets already in the ticket-state
+    table so the run never collided with an earlier one. Deterministic choice: random.Random(run_id).
+  * A dry-run mode (build + validate, no AWS) is cheap and saves sandbox time and money.
+
+Outcome of the run:
+  EQG4Z3, U9DJL8  APPROVE R-FLEX    (model: auto_approve)
+  6G593V          APPROVE R-SAVER   (model: auto_approve)
+  F6CCJF          MANUAL_REVIEW R-HIGHVALUE (rules decide, model never called)
+  GEL975, CVMQ9S  MANUAL_REVIEW R-NOMODEL   (model call timed out at 2000 ms even after warm-up)
+
+
+2. OBSERVABILITY: TRACING WITH CORRELATION IDS (R2)
+---------------------------------------------------
+  * One correlation id per unit of work, carried across every hop:
+      S3 object metadata (x-amz-meta-correlation-id) -> Lambda log lines
+      ECS container env CORRELATION_ID              -> job log lines
+      HTTP header X-Correlation-Id -> SQS message attribute -> decider log lines + decision record
+  * Hierarchical ids (<run>-batch, <run>-job, <run>-<PNR>, <run>-rp1-<PNR>) let ONE prefix query find a
+    whole run, and a longer prefix find one ticket or one replay.
+  * The trace is thinnest on the batch side: hops 1-3 are per FILE, hops 4-5 per PNR. Making the batch per
+    PNR would mean one log line per record (volume x file size, and PNRs in logs, which the logging contract
+    forbids). The cheaper link is in the DATA: curated rows keep source_key + source_line.
+  * Structured JSON logs with fixed message names (file.received, zone.written, job.finished,
+    refund.decided, inference.scored, refund.duplicate_skipped) make logs queryable like a table.
+  * Log identifiers and counts, never payloads or amounts. Evidence comes from the data stores.
+
+
+3. GRACEFUL DEGRADATION: THE R-NOMODEL FINDING
+----------------------------------------------
+  * Two of six model calls timed out (ReadTimeoutError at ModelTimeoutMs=2000) right after a warm-up.
+  * The system did the safe thing: no model -> MANUAL_REVIEW R-NOMODEL. A human decides; the model never
+    refuses a refund on its own and an outage never blocks the queue.
+  * But it has a cost: 2 of 3 open reviews were operational, not policy. In production that is human
+    workload created by infrastructure. Backlog: right-size the timeout, provisioned/serverless capacity
+    with min instances, or a retry path that re-scores R-NOMODEL decisions later.
+  * Lesson: "fails safe" is necessary but not sufficient; measure how often the fallback fires.
+
+
+4. RECONCILIATION AND SETTLEMENT IN ATHENA (R3 + R4)
+----------------------------------------------------
+Five queries in day10/capstone/sql/:
+  11_reconcile        archive events vs decisions, FULL OUTER JOIN on event_id
+                      status OK / MISSING / EXTRA / OVERLAP          -> 6/6 OK
+  12_over_refund      refund > issued fare (curated) or > fare on the event, or currency mismatch -> 0 rows
+  13_settlement       per ticket: fare issued - approved refund; MANUAL_REVIEW stays OPEN
+  14_settlement_totals per currency: gross 107,054.99  approved 27,996.37  net 79,058.62 INR
+                      3 reviews open, 73,619.69 awaiting review (worst case net 5,438.93)
+  15_open_reviews     F6CCJF R-HIGHVALUE, CVMQ9S and GEL975 R-NOMODEL
+
+Lessons:
+  * Match by ID, not by count. "6 sent, 6 decided" can hide one missing + one duplicate. A full outer
+    join on event_id shows exactly which ID is missing, extra or decided twice.
+  * Count decisions from ANY correlation id for the run's event IDs, so a replay that decided again would
+    show up as OVERLAP instead of hiding under a different correlation id.
+  * Before calling something MISSING, check the DLQs and in-flight messages (queues.sh). A gap in data is
+    not automatically a loss.
+  * Money: DECIMAL(12,2), never float; never add currencies together; GROUP BY currency.
+  * Open money is not settled money. MANUAL_REVIEW refunds are reported separately, not deducted.
+  * "Projected" settlement is honest scoping: no remittance matching exists yet, so I don't call it final.
+  * Athena with partition projection: no crawler, no MSCK REPAIR. Filter on the partition column
+    (ingest_dt) to keep scans tiny (each query scanned only 0.6-5.5 KB). Workgroup has a 100 MB cutoff.
+  * JSON SerDe over Firehose output: the archive keeps the raw event body as a string, read with
+    json_extract_scalar(body, '$.event_id'). Store raw, interpret at read time.
+
+
+5. REPLAY AND IDEMPOTENCY (R5)
+------------------------------
+replay.py: read the run's ORIGINAL events from the S3 archive (gzip JSON lines), resend them to the FIFO
+queue with MessageGroupId = PNR, a NEW MessageDeduplicationId and a filterable correlation id; fingerprint
+the idempotency table, ticket table and decisions/ before and after; wait for every outcome.
+
+Result: rp1 and rp2 each 6/6 refund.duplicate_skipped; all three fingerprints identical -> UNCHANGED.
+Query 11 after replay: archived 3, decided 1 for every event (delivered three times, decided once).
+
+Lessons:
+  * Two kinds of dedup, and only one is the real guarantee:
+      - SQS FIFO dedup id: a 5-minute transport-level window. I deliberately bypassed it with new ids.
+      - Application idempotency: event_id + payload hash in DynamoDB, checked before any logic. This is
+        what actually made the replay safe.
+  * The payload hash matters: same event_id + DIFFERENT body -> MANUAL_REVIEW R-CONFLICT, not a silent skip.
+  * Archive raw input BEFORE any processing (Firehose in step 5a). Without the archive there is nothing
+    to replay from and no way to rebuild a decision.
+  * "Prove nothing changed" needs a fingerprint (hash of every item/object), not a count. Counts can
+    stay equal while contents change.
+  * Wait for the slowest writer before judging: Firehose buffers up to 60 s, so I waited 90 s after the
+    last outcome before taking the AFTER fingerprint. Judging too early gives a false "unchanged".
+  * Keep the two claims apart:
+      - replay idempotency: THIS state, THIS run -> the stored decision is returned (proved in AWS).
+      - fresh-state determinism: decide() is pure; same input + same pinned rules/ref/code -> same
+        decision (proved locally by run_tests.py, 3/3 DETERMINISTIC).
+  * What would NOT survive a replay: the idempotency item has a ~90-day TTL. After that a replay is a NEW
+    decision with whatever rules/model are deployed then. The pins on each decision record (rules sha,
+    ref-data sha, code version, model version) + the decisions/ archive are the record of truth.
+
+
+6. OPERATIONAL / ENVIRONMENT LESSONS (THE REAL-WORLD PART)
+---------------------------------------------------------
+  * IAM in a sandbox: the first sandbox (cloud_user) had no sagemaker:CreateModel; CloudFormation rolled
+    back the m8 stack to UPDATE_ROLLBACK_COMPLETE. Read the CloudFormation event, not just the final error.
+  * Parallel SAM deploys in a fresh account race to create aws-sam-cli-managed-default; the losers fail
+    with REVIEW_IN_PROGRESS / CREATE_IN_PROGRESS. Fix: create it once (or deploy one stack first), re-run.
+  * Windows Git Bash gotchas:
+      - SAM installs as sam.cmd (needs a shim function); python3 may be the Store stub -> use python.
+      - MSYS converts env vars that look like paths: LG=/aws/lambda/... arrived in Python as
+        C:/Program Files/Git/aws/lambda/... and CloudWatch rejected it. Normalise it in code or set
+        MSYS2_ENV_CONV_EXCL / MSYS_NO_PATHCONV.
+      - Python's default file encoding on Windows is cp1252: read/write text with encoding="utf-8".
+  * Re-runnable scripts: every step is safe to run twice (manifest already_processed, ECS rebuilds the
+    whole curated set, decider dedups), which made recovering from failures cheap.
+  * Never push from automation; commit locally, review, push by hand.
+
+
+7. PRODUCTION-READINESS VIEW (FOR THE WALKTHROUGH / PEER REVIEW)
+----------------------------------------------------------------
+Strong: correlation ids end to end; archive-before-logic; idempotent decider; fail-safe model fallback;
+        reconciliation by ID; decimal money; pinned versions on every decision; partition-projected Athena.
+Gaps / backlog:
+  1. Booking events are seeded, not streamed (scope gap).
+  2. Settlement is projected; no remittance matching (scope gap).
+  3. R-NOMODEL rate after warm-up (2/6): timeout, capacity, or deferred re-scoring.
+  4. 4->5 wiring is a manual copy in a script; should be an event (S3 notification / EventBridge) or a
+     Step Functions state machine.
+  5. Batch side traced per file only; per-ticket lineage via source_key/source_line in queries.
+  6. Reconciliation runs on demand; should be scheduled with an alarm on non-OK rows.
+  7. Idempotency TTL vs replay window must be a documented, deliberate number.
+
+
+8. OPTIONS TO EXPLORE: SERVICES THAT WOULD MAKE THIS CAPSTONE UNIQUE
+====================================================================
+Each option says what it adds, which gap it closes, and roughly how hard it is in the sandbox.
+(Check sandbox limits first: us-east-1, <=10 Lambdas total, no public buckets, named IAM actions only.)
+
+A. ORCHESTRATION AND WIRING
+  A1. AWS Step Functions (Standard) for the whole flow                     closes gap 4   effort: M
+      Replace capstone_flow.py's sequential calls with a state machine: S3 put -> wait for manifest ->
+      CopyObject (SDK integration) -> ecs:runTask.sync (native wait for STOPPED) -> Map state over tickets
+      -> invoke API / SQS. Visual execution history = a second, independent trace. Retries and Catch per
+      step instead of sys.exit. Very strong walkthrough material.
+  A2. Amazon EventBridge for 4->5 wiring                                   closes gap 4   effort: S
+      Rule on "Object Created" in validated/ of the m4 bucket -> target ECS RunTask (or Step Functions).
+      The pipeline becomes event-driven instead of script-driven.
+  A3. EventBridge Scheduler                                                closes gap 6   effort: S
+      Run the reconciliation every hour/day without a server.
+
+B. DATA AND ANALYTICS
+  B1. Scheduled reconciliation + alarm                                     closes gap 6   effort: M
+      Small Lambda (or Step Functions Athena integration) runs 11_reconcile and 12_over_refund; publishes
+      a CloudWatch metric "reconcile_not_ok" and "over_refund_rows"; alarm -> the existing SNS ops topic.
+  B2. AWS Glue Data Quality on curated_tickets                             effort: M
+      DQDL rules (fare_amount > 0, ticket_number pattern, uniqueness) evaluated on the Parquet; results
+      stored and trendable. Shows data-quality as a platform feature, not just code.
+  B3. Apache Iceberg tables in Athena for decisions/settlement             effort: M-L
+      ACID MERGE INTO a settlement table (upsert when a review is decided), time travel ("what was the
+      settlement at 12:00?") - a natural fit for replay and audit questions.
+  B4. Amazon QuickSight dashboard on the settlement queries                effort: M (if allowed)
+      Gross / net / awaiting review per currency and settlement_date; review backlog age.
+  B5. Remittance matching (the scope gap)                                  closes gap 2   effort: M
+      Synthetic remittance file -> S3 -> Athena join on ticket_number: matched / short-paid / unmatched.
+      Turns "projected" settlement into "matched" settlement.
+
+C. EVENTS AND STREAMING
+  C1. Booking events instead of seeded data                                closes gap 1   effort: M
+      A booking.created event (EventBridge custom bus or SQS) that produces the ticket-issue row, so the
+      chain really starts at booking.
+  C2. DynamoDB Streams on the ticket-state table                           effort: S-M
+      Emit a "ticket.state_changed" event (REFUNDED / REVIEW) to EventBridge -> notify, update settlement.
+  C3. EventBridge Archive & Replay as a second replay mechanism            effort: S
+      Compare it with the S3-archive replay I built: retention, filtering, ordering (FIFO is NOT kept by
+      EventBridge replay) - a good design discussion point.
+
+D. HUMAN-IN-THE-LOOP AND AI
+  D1. Review workflow with Step Functions task tokens                      effort: M
+      MANUAL_REVIEW pauses a workflow; an approve/reject API call (API Gateway -> SendTaskSuccess) resumes
+      it and updates ticket state + settlement. Closes the "open reviews stay open forever" loop.
+  D2. Amazon Bedrock reviewer assistant                                    effort: S-M  (mind the 50-call budget)
+      For each open review, summarise the evidence (rule, pins, risk band, fare family) into a short note
+      for the human reviewer. Never lets the LLM decide; it only explains.
+  D3. Amazon Bedrock Agents / Knowledge Base over docs/ and the refund policy   effort: M
+      "Why was F6CCJF sent to review?" answered from policy.json + the decision record.
+  D4. Deferred re-scoring of R-NOMODEL decisions                           closes gap 3   effort: M
+      A queue of R-NOMODEL tickets re-scored when the endpoint is healthy; auto-approve the low-risk ones.
+  D5. SageMaker Serverless Inference or provisioned concurrency / Model Monitor  effort: M
+      Fix the cold-start timeouts; Model Monitor shows feature drift over time.
+
+E. OBSERVABILITY
+  E1. AWS X-Ray / ADOT tracing                                             effort: S-M
+      Turn on active tracing for the Lambdas and API Gateway; service map shows API -> SQS -> Lambda ->
+      DynamoDB / SageMaker with latencies. Visual proof next to the log-based trace.
+  E2. CloudWatch Application Signals / SLOs                                effort: S
+      SLO "99% of cancellations decided within 60 s"; error budget burn alarms.
+  E3. CloudWatch Logs Insights saved queries + a contributor insights rule  effort: S
+      "Top rule ids", "R-NOMODEL per hour" as reusable operational views.
+  E4. Embedded Metric Format dashboard for the capstone run                effort: S
+      decided / duplicate_skipped / no_model counts per run on one CloudWatch dashboard.
+
+F. SECURITY AND GOVERNANCE
+  F1. AWS KMS customer-managed keys for the buckets, queues and tables     effort: S-M
+  F2. Amazon Macie scan of the S3 zones (prove no real PII lands)          effort: S
+  F3. AWS Lake Formation permissions on the Glue tables                    effort: M
+      Column-level access: finance sees fare/refund, ops sees ids only.
+  F4. AWS Config rules / Security Hub findings for the estate              effort: S
+      "No public buckets", "encryption on", "log retention set" as continuous checks.
+  F5. Secrets Manager for the API key instead of reading it from API Gateway at run time   effort: S
+
+G. RESILIENCE AND COST
+  G1. AWS Fault Injection Service: kill / throttle the model endpoint      effort: M
+      Prove R-NOMODEL fallback under a controlled experiment, not by accident.
+  G2. SQS redrive automation (DLQ -> source queue) with a runbook          effort: S
+  G3. Cost allocation tags (learner, module, run) + Cost Explorer view     effort: S
+      "What did one capstone run cost?" - a strong closing slide.
+
+RECOMMENDED PICKS FOR A UNIQUE WALKTHROUGH (best value for the time):
+  1. A1 Step Functions for the flow (+ ecs:runTask.sync)  - replaces my script, gives a visual trace.
+  2. B1 Scheduled reconciliation with an alarm            - turns Lab 2 into continuous assurance.
+  3. D1 Review workflow with task tokens                  - closes the open-review loop end to end.
+  4. E1 X-Ray service map                                 - one screenshot that explains the estate.
+  5. B5 Remittance matching                               - removes the "projected" caveat.
+Each one closes a real gap from section 7, so it is not decoration: it answers a reviewer's question.
