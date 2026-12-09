@@ -1,6 +1,10 @@
 # Lab 1-3 · One ticket, issue to projected settlement (capstone evidence)
 
-Participant: `darshan`  ·  Run: `darshan-d10-001`  ·  PNR traced: `<PNR>`  ·  Ticket: `<ticket_number>`
+Participant: `darshan`  ·  Run: `darshan-d10-001`  ·  PNR traced: `KT9YF9` (the MANUAL_REVIEW)  ·  Ticket: `098-7700000162`
+
+Estate: AI sandbox `992382779076`, us-east-1 · stacks `accelya-m4/m5/m8/m10-darshan` · decider `code_version=bfbc092`,
+model `refund-risk-v1` · flow: `python3 day10/capstone/capstone_flow.py --run darshan-d10-001` (6 tickets, all 6 steps OK,
+HTTP 200 × 6) · decisions as expected 6/6 (5 × APPROVE, 1 × MANUAL_REVIEW R-HIGHVALUE).
 
 ## 1. The trace (CloudWatch only: `insights.py trace`, no S3 or queue console)
 
@@ -8,25 +12,40 @@ One row per hop. Paste the log line's time, log group and message; the correlati
 
 | # | Hop (source -> target) | Time (UTC) | Log group | message | correlation_id |
 |---|---|---|---|---|---|
-| 1 | s3(raw/) -> lambda(processor)  ticket issue received | | | `file.received` | `<run>-batch` |
-| 2 | lambda(processor) -> s3(validated/)  the ticket validated | | | `zone.written` | `<run>-batch` |
-| 3 | ecs(enrich) -> s3(curated/)  the ticket curated | | | `job.finished` | `<run>-job` |
-| 4 | sqs(refund_events) -> lambda(decider)  the cancellation decided | | | `refund.decided` | `<run>-<PNR>` |
-| 5 | lambda(decider) -> sagemaker(refund_risk)  scored (if an APPROVE) | | | `inference.scored` | `<run>-<PNR>` |
-| 6 | projected settlement: fare - approved refund | (Lab 2, Athena) | – | your settlement query's row | – |
+| 1 | s3(raw/) -> lambda(processor)  ticket issue received | 11:02:16 | `/aws/lambda/accelya-m4-darshan-processor` | `file.received` | `darshan-d10-001-batch` |
+| 2 | lambda(processor) -> s3(validated/)  the ticket validated | 11:02:16 | `/aws/lambda/accelya-m4-darshan-processor` | `zone.written` (then `file.processed`) | `darshan-d10-001-batch` |
+| 3 | ecs(enrich) -> s3(curated/)  the ticket curated | 11:02:50 | `/ecs/accelya-m5-darshan-enrich` | `job.finished` (after `job.started` 11:02:48, 22 × `file.read`, 8 × `partition.written`) | `darshan-d10-001-job` |
+| 4 | sqs(refund_events) -> lambda(decider)  the cancellation decided | 11:03:36 | `/aws/lambda/accelya-m8-darshan-refund-decider` | `refund.decided` (MANUAL_REVIEW R-HIGHVALUE; after `batch.archived` 11:03:36) | `darshan-d10-001-KT9YF9` |
+| 5 | lambda(decider) -> sagemaker(refund_risk)  scored (if an APPROVE) | – | – | **not scored**: R-HIGHVALUE is already a review, the model is only asked for an APPROVE. For contrast, PNR `6MBA97` (APPROVE R-FLEX): `inference.scored` 11:03:34, same log group, `darshan-d10-001-6MBA97` | `darshan-d10-001-KT9YF9` |
+| 6 | projected settlement: fare - approved refund | (Lab 2, Athena) | – | `13_settlement`: KT9YF9 fare 77329.50, approved 0.00, open 77329.50, projected_net 77329.50, AWAITING_REVIEW | – |
+
+`insights.py trace 30 --run darshan-d10-001`: 52 rows across the 3 log groups (3 m4, 34 m5, 15 m8) ·
+`--run darshan-d10-001-KT9YF9`: 2 rows (`batch.archived`, `refund.decided`) · `--run darshan-d10-001-6MBA97`: 3 rows
+(`batch.archived`, `inference.scored`, `refund.decided`).
 
 **Where the trace is thinnest:** hops 1-3 are file- and job-level (`<run>-batch`, `<run>-job`), hops 4-5 are per PNR.
 What would it take to make the batch side per PNR too, and is it worth it?
+From CloudWatch alone I can prove the FILE was received, validated and curated, not that ticket `098-7700000162` was:
+the m4 and m5 lines carry counts, not rows. Making it per PNR means one log line per row in m4 (`record.routed` with
+`pnr`, `ticket_number`, `source_line`) and m5 (`record.curated`), each with a per-ticket correlation id such as
+`<run>-batch-<PNR>`. That is identifiers only (contract-safe), but it multiplies log volume by the rows per file
+(40-60,000 rows a night for W2): CloudWatch ingest cost and Insights scan time grow with it. Not worth it as a default:
+the batch side already has per-row evidence in the data itself (validated/ CSV with `source_line`, the quarantine
+sidecars, the manifest), and Lab 2's reconciliation proves per ticket by ID. Worth it only as a sampled or on-error
+mode (log a row only when it is quarantined or flagged).
 
 ## 2. Reconcile and settle (Lab 2)
 
 | Query | Result | Healthy? (why) |
 |---|---|---|
-| 11 reconcile by ID: rows, statuses (all OK? any MISSING / EXTRA / OVERLAP, which IDs) | | |
-| 12 over-refund (expect 0 rows) | | |
-| 13 projected settlement: your PNR's row (fare, decision, refund, projected net) | | |
-| 14 settlement totals: gross, refunds, net, awaiting review | | |
-| 15 open reviews | | |
+| 11 reconcile by ID: rows, statuses (all OK? any MISSING / EXTRA / OVERLAP, which IDs) | 6 rows, **6 OK**: every event_id received once and decided once (5 APPROVE, 1 MANUAL_REVIEW R-HIGHVALUE); 0 MISSING, 0 EXTRA, 0 OVERLAP | Yes: matched by event_id between `archive` and `decisions`, not by count; nothing to explain (`queues.sh`: refund-events.fifo, its DLQ and the m4 DLQ all visible 0, in flight 0) |
+| 12 over-refund (expect 0 rows) | **0 rows** | Yes: no refund above its ticket's fare, no currency mismatch, no refund for a ticket the batch didn't issue |
+| 13 projected settlement: your PNR's row (fare, decision, refund, projected net) | KT9YF9 `098-7700000162`: fare 77329.50 · MANUAL_REVIEW R-HIGHVALUE · approved 0.00 · **open 77329.50** · projected_net 77329.50 · AWAITING_REVIEW. Other 5: SETTLED_NET (e.g. 6G593V SAVER 75 % of 8289.50 = 6217.13 HALF_UP, net 2072.37) | Yes: the review's refund is NOT deducted until a reviewer decides; FLEX/BUSINESS net 0.00, SAVER keeps 25 % |
+| 14 settlement totals: gross, refunds, net, awaiting review | INR · 6 tickets · gross 140328.23 · approved refunds 59801.61 · **projected net 80526.62** · 1 awaiting review · open refunds 77329.50 | Yes: 140328.23 − 59801.61 = 80526.62 to the cent (DECIMAL(12,2), never double) |
+| 15 open reviews | 1 row: `evt-KT9YF9-0532cf5a`, KT9YF9, R-HIGHVALUE, open 77329.50, `darshan-d10-001-KT9YF9` | Yes: exactly the one MANUAL_REVIEW of the run; its correlation_id is the trace handle for H1 |
+
+Queries: `day10/capstone/sql/11_reconcile.sql … 15_open_reviews.sql`, run with
+`python3 day10/scripts/athena10.py day10/capstone/sql/<file>.sql --run darshan-d10-001` (all SUCCEEDED, ≤ 2.2 KB scanned each).
 
 ## 3. Replay (Lab 3)
 
