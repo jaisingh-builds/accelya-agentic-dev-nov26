@@ -18,6 +18,14 @@ metric_fields(recommendation, model_version, inference_ms, namespace, ts_ms) -> 
   dimension: every distinct value would create a new metric, billed monthly. check_logs.py rejects it.
 """
 
+DIMENSIONS = [["recommendation"], ["model_version", "recommendation"]]
+METRICS = [{"Name": "recommendation_count", "Unit": "Count"}, {"Name": "inference_ms", "Unit": "Milliseconds"}]
+
 
 def metric_fields(recommendation, model_version, inference_ms, namespace, ts_ms):
-    raise NotImplementedError("Lab 4: see the module docstring")
+    return {"recommendation": recommendation, "model_version": model_version,
+            "inference_ms": round(inference_ms, 1), "recommendation_count": 1,
+            "_aws": {"Timestamp": int(ts_ms),
+                     "CloudWatchMetrics": [{"Namespace": namespace,
+                                            "Dimensions": [list(d) for d in DIMENSIONS],
+                                            "Metrics": [dict(m) for m in METRICS]}]}}
