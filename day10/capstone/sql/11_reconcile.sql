@@ -5,12 +5,15 @@
 --          MISSING  received, no decision (DLQ? still in flight? -> bash day9/scripts/queues.sh)
 --          EXTRA    a decision with no archived event (should be impossible)
 --          OVERLAP  more than one decision for one event_id (idempotency broken)
+-- Window: the last 14 days of ingest_dt partitions (partition projection prunes the rest), so the scan is bounded by
+-- the window, not by the history. Reconciling a run older than 14 days: widen INTERVAL in both CTEs.
 WITH received AS (
   SELECT json_extract_scalar(body, '$.event_id') AS event_id,
          json_extract_scalar(body, '$.pnr')      AS pnr,
          count(*)                                AS deliveries
   FROM archive
   WHERE correlation_id LIKE '{run}-%'
+    AND ingest_dt >= date_format(current_date - INTERVAL '14' DAY, '%Y-%m-%d')
   GROUP BY 1, 2
 ),
 decided AS (
@@ -19,6 +22,7 @@ decided AS (
          array_join(array_agg(DISTINCT decision || ' ' || refund_rule_id), ', ') AS outcome
   FROM decisions
   WHERE correlation_id LIKE '{run}-%'
+    AND ingest_dt >= date_format(current_date - INTERVAL '14' DAY, '%Y-%m-%d')
   GROUP BY 1, 2
 )
 SELECT coalesce(r.event_id, d.event_id) AS event_id,

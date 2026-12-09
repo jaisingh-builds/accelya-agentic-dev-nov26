@@ -1,17 +1,20 @@
 -- R4: projected settlement in total, per currency (never add INR to USD).
 -- gross = fares issued; refunds = APPROVED refunds; net = gross - refunds; awaiting review = MANUAL_REVIEW, still open.
+-- Same latest-decision order and 14-day window as 13_settlement.sql.
 WITH issued AS (
   SELECT ticket_number, currency, fare_amount
   FROM curated_tickets
   WHERE airline_code = 'AI'
+    AND settlement_date >= date_format(current_date - INTERVAL '14' DAY, '%Y-%m-%d')
     AND source_key LIKE '%_{run}.csv'
 ),
 decided AS (
   SELECT ticket_number,
-         max_by(decision, cancellation_timestamp)                             AS decision,
-         max_by(CAST(refund_amount AS DECIMAL(12,2)), cancellation_timestamp) AS refund_amount
+         max_by(decision, cancellation_timestamp || '|' || event_id)                             AS decision,
+         max_by(CAST(refund_amount AS DECIMAL(12,2)), cancellation_timestamp || '|' || event_id) AS refund_amount
   FROM decisions
   WHERE correlation_id LIKE '{run}-%'
+    AND ingest_dt >= date_format(current_date - INTERVAL '14' DAY, '%Y-%m-%d')
   GROUP BY ticket_number
 )
 SELECT i.currency,

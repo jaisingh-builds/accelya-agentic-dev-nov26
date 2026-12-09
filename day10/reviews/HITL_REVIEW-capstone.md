@@ -88,3 +88,28 @@ partitions: say how in a comment."
 
 *Pass bar: ≥12/15 AND every dim ≥2. All three artefacts are REVISE: they meet the lab and passed live, but none is
 production-shaped yet. C1 is the one to fix before anyone re-runs the flow.*
+
+---
+
+## Iteration 2: fixes applied and re-verified (2026-12-09)
+
+| Finding | Fix | Verified by |
+|---|---|---|
+| C1 re-run overwrites a run | `refuse_used_run()`: exits before any write if `day10/runs/<run>.json` OR `s3://$B4/raw/<file>` exists | `--run dc-d10-001` again -> refused on the local record; record hidden -> refused on the S3 object; exit 1 both times, nothing written |
+| C2 no machine output | `Journal`: one JSON line per step to `day10/runs/<run>.jsonl` (ts, run, step, correlation_id, status, counts) | `replay.py` wrote 5 lines (read, before, sent, outcomes, verdict); `capstone_flow.py` writes 6 + 1 per cancellation |
+| R1 replay reads all of archive/ | reads `archive/ingest_dt=<run date>/` + the next day only; run date from `day10/runs/<run>.json` or `--date` | replay `dc-d10-001-replay-081430`: 6 originals found in the bounded partitions |
+| R2 whole-table fingerprint | `BatchGetItem` on the run's `event_id`s (IDEM) and `ticket_number`s (TICKETS); `decisions/` lines of the run's event_ids in run date / next day / today | before == after: idempotency 6 `be6be13c…`, tickets 6 `92d9ad31…`, decisions 6 `8685b5fa…`; 6/6 `duplicate_skipped` -> UNCHANGED |
+| S1 SQL unbounded scan | every `archive`/`decisions` read: `ingest_dt >= current_date - 14 days`; `curated_tickets`: `settlement_date` bound too | all 5 queries re-run: same rows, same totals (6 OK; 0 over-refund; net 82824.56; 1 open review) |
+| S2 latest-decision tie | `max_by(..., cancellation_timestamp \|\| '\|' \|\| event_id)`: the R-STALE order | 13/14 unchanged results |
+
+| Artefact | Corr | Sec | Obs | Scal | Cost | Total | Verdict |
+|---|---|---|---|---|---|---|---|
+| `capstone_flow.py` | 2 | 2 | 2 (JSON journal + classified exits) | 2 (re-run refused, bounded) | 2 | **10/15** | REVISE (every dim ≥2; total < 12) |
+| `replay.py` | 2 | 2 | 2 (JSON journal + result file) | 2 (run-bounded reads, idempotent by design) | 2 (cost per replay ∝ run, not history) | **10/15** | REVISE (every dim ≥2; total < 12) |
+| `sql/11-15` | 2 | 2 | 2 | 2 (partition-bounded) | 3 (bounded + bytes scanned printed per query = cost per run measurable) | **11/15** | REVISE (every dim ≥2; total < 12) |
+
+**Why still REVISE (honest):** every dimension is now ≥2, but the pass bar also needs ≥12. The 3-anchors still missing:
+- **Correctness 3 = edge cases *tested*.** Only the happy path and the C1 refusal have been exercised. Needed: offline unit tests for `pick()` (no high-value left, too few bookings), `check_rows()` (a row that quarantines), and `refuse_used_run()`; plus SQL fixtures that produce MISSING, EXTRA and OVERLAP rows.
+- **Scalability 3 = tested at 10× scale:** a 60-ticket run, reconciled and replayed.
+
+Those two would take each artefact to 12-13/15 = PASS. They're Lab-time extensions; the data-corruption risk (C1) is closed.

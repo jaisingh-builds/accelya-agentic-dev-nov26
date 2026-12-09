@@ -13,8 +13,13 @@ Steps (day10/LABS.md, Lab 1):
   4 Module 5                 enrich task on $CL5 with CORRELATION_ID=<run>-job, wait for STOPPED, exit 0
   5 warm the model           day8/scripts/invoke_model.py --warm (a cold endpoint gives R-NOMODEL)
   6 Modules 6-8              one cancellation per ticket to $API, X-Correlation-Id <run>-<PNR>, event_id unique per run
-Writes day10/runs/<run>.json: the tickets, PNRs, event ids and predicted decisions, for Labs 2 and 3.
+Writes day10/runs/<run>.json: the tickets, PNRs, event ids and predicted decisions, for Labs 2 and 3, and
+day10/runs/<run>.jsonl: one JSON line per step (ts, step, correlation_id, status, counts) for machines.
 Prints identifiers and counts only: no fares, no passenger data.
+
+Safe to run twice: a run id that was already used (its day10/runs/<run>.json or its raw/ file exists) is refused.
+Re-running would pick 6 OTHER tickets under the SAME file name; the processor reprocesses a changed file and would
+overwrite validated/ (and curated/) of the first run. A new run needs a new run id.
 """
 import argparse
 import csv
@@ -54,6 +59,32 @@ def need():
     missing = [n for n in ENV if not os.environ.get(n)]
     if missing:
         sys.exit(f"{', '.join(missing)} not set: source day10/scripts/env.sh <your-id> (estate deployed?)")
+
+
+def refuse_used_run(s3, b4, run, raw_key):
+    """C1: never reuse a run id (the second run would overwrite the first run's validated/ and curated/ data)."""
+    if (RUNS / f"{run}.json").exists():
+        sys.exit(f"run {run} already exists (day10/runs/{run}.json): use a new run id, e.g. the next -d10-NNN")
+    try:
+        s3.head_object(Bucket=b4, Key=raw_key)
+    except s3.exceptions.ClientError as e:
+        if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
+            return
+        raise
+    sys.exit(f"s3://{b4}/{raw_key} already exists: run {run} was used (from another machine?): use a new run id")
+
+
+class Journal:
+    """C2: one JSON line per step in day10/runs/<run>.jsonl, next to the human output. Identifiers and counts only."""
+
+    def __init__(self, run):
+        self.run, self.path = run, RUNS / f"{run}.jsonl"
+
+    def step(self, step, correlation_id, status, **counts):
+        line = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "run": self.run, "step": step,
+                "correlation_id": correlation_id, "status": status, **counts}
+        with self.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(line, separators=(",", ":")) + "\n")
 
 
 def used_tickets(table):
@@ -222,26 +253,35 @@ def main():
     ref = load_ref(DECIDER / "ref")
     s3 = boto3.client("s3")
     RUNS.mkdir(parents=True, exist_ok=True)
+    path = RUNS / f"ticket_issue_{AIRLINE}_{today.isoformat()}_{a.run}.csv"
+    refuse_used_run(s3, os.environ["B4"], a.run, f"raw/{path.name}")
+    journal = Journal(a.run)
 
     # 1
     picks = pick(a.run, bookings, used_tickets(os.environ["TICKETS"]), ref, today, now)
-    path = RUNS / f"ticket_issue_{AIRLINE}_{today.isoformat()}_{a.run}.csv"
     rows = issue_rows(picks, bookings, today)
     check_rows(path.name, rows)
     write_csv(path, rows)
+    journal.step("ticket_issue", f"{a.run}-batch", "validated_locally", rows=len(rows))
     print(f"  1 ticket issue  {path.name}: {len(rows)} rows, all pass validation_rules.json")
     # 2
     raw, mkey, m = module4(s3, os.environ["B4"], path, a.run, today)
+    journal.step("module4", f"{a.run}-batch", "manifest_balanced", validated=m["validated"],
+                 quarantined=sum((m.get("quarantined") or {}).values()))
     print(f"  2 module 4   s3://{os.environ['B4']}/{raw} -> manifest validated={m['validated']} balanced={m['balanced']}",
           flush=True)
     # 3
     vkey = wire(s3, os.environ["B4"], os.environ["B5"], path, today)
+    journal.step("wire_4_to_5", f"{a.run}-batch", "copied", objects=1)
     print(f"  3 wire 4->5  s3://{os.environ['B5']}/{vkey}", flush=True)
     # 4
     task = module5(a.run)
+    journal.step("module5", f"{a.run}-job", "exit_0", task_id=task)
     print(f"  4 module 5   task {task} STOPPED, exit 0")
     # 5
-    print(f"  5 warm       {warm()}", flush=True)
+    warmed = warm()
+    journal.step("warm_model", f"{a.run}-warm", "warm")
+    print(f"  5 warm       {warmed}", flush=True)
     # 6
     sent_at = datetime.now(timezone.utc).replace(microsecond=0)
     tickets, codes = [], {}
@@ -253,6 +293,7 @@ def main():
         tickets.append({"pnr": ev["pnr"], "ticket_number": t, "event_id": ev["event_id"],
                         "correlation_id": f"{a.run}-{ev['pnr']}", "http": code,
                         "predicted_decision": decision, "predicted_rule": rule})
+        journal.step("cancellation", f"{a.run}-{ev['pnr']}", f"http_{code}", event_id=ev["event_id"])
     print(f"  6 modules 6-8  {len(picks)} cancellations via the API: "
           + ", ".join(f"HTTP {k}: {v}" for k, v in sorted(codes.items(), key=lambda kv: str(kv[0]))))
     for x in tickets:
