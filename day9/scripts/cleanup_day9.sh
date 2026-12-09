@@ -8,7 +8,7 @@ L=${1:?usage: cleanup_day9.sh <learner-id>}
 cd "$(dirname "$0")/../.."
 export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-us-east-1}
 mkdir -p day9/runs
-[ -f day9/runs/.incident ] && L="$L" python3 day9/scripts/incident.py restore
+[ -f day9/runs/.incident ] && L="$L" python day9/scripts/incident.py restore
 if aws cloudformation describe-stacks --stack-name "accelya-m9-$L" >/dev/null 2>&1; then
   echo "Deleting stack accelya-m9-$L ..."
   aws cloudformation delete-stack --stack-name "accelya-m9-$L"

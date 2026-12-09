@@ -8,6 +8,12 @@
 #      events     accelya-m8-<id>  deploy, publish the model artefact, deploy again with ModelVersion=refund-risk-v1
 # 3. prints one line per stack. Re-running is safe: an existing stack is updated or left as it is.
 set -uo pipefail
+# Windows Git Bash: the SAM CLI installs as sam.cmd, which bash will not run as plain "sam"
+if ! command -v sam >/dev/null 2>&1; then
+  if command -v sam.cmd >/dev/null 2>&1; then sam() { sam.cmd "$@"; }
+  elif [ -x "/c/Program Files/Amazon/AWSSAMCLI/bin/sam.cmd" ]; then sam() { "/c/Program Files/Amazon/AWSSAMCLI/bin/sam.cmd" "$@"; }
+  else echo "sam not found: install the AWS SAM CLI" >&2; exit 1; fi
+fi
 L=${1:?usage: deploy_estate.sh <learner-id>}
 cd "$(dirname "$0")/../.."
 set +u; . day1/scripts/env.sh "$L" >/dev/null || exit 1; set -u
@@ -26,13 +32,13 @@ ok() { case "$(deployed "$1")" in CREATE_COMPLETE|UPDATE_COMPLETE) return 0;; *)
 ) > day9/runs/estate-batch.log 2>&1 &
 P4=$!
 ( cd day5 && sam deploy --template-file template.yaml --stack-name "accelya-m5-$L" $F --parameter-overrides LearnerId="$L" GlueDatabase="$GDB" --no-fail-on-empty-changeset \
-  && cd .. && python3 day5/scripts/build_in_cloud.py "$L" \
+  && cd .. && python day5/scripts/build_in_cloud.py "$L" \
   && aws s3 sync day5/data/validated "s3://accelya-m5-$L-$ACCT/validated/" --quiet && echo "validated/ landed"
 ) > day9/runs/estate-container.log 2>&1 &
 P5=$!
-( cd day8 && python3 scripts/render_template.py && sam build -t template.rendered.yaml >/dev/null \
+( cd day8 && python scripts/render_template.py && sam build -t template.rendered.yaml >/dev/null \
   && sam deploy --stack-name "accelya-m8-$L" $F --parameter-overrides LearnerId="$L" CodeVersion="$CV" ModelVersion=none ModelTimeoutMs=2000 AcceptedSchemaVersions=1.0,1.1 --no-fail-on-empty-changeset \
-  && cd .. && B="accelya-m8-$L-refund-data-$ACCT" python3 day8/scripts/publish_model.py \
+  && cd .. && B="accelya-m8-$L-refund-data-$ACCT" python day8/scripts/publish_model.py \
   && cd day8 && sam deploy --stack-name "accelya-m8-$L" $F --parameter-overrides LearnerId="$L" CodeVersion="$CV" ModelVersion=refund-risk-v1 ModelTimeoutMs=2000 AcceptedSchemaVersions=1.0,1.1 --no-fail-on-empty-changeset
 ) > day9/runs/estate-events.log 2>&1 &
 P8=$!
