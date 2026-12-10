@@ -3,7 +3,7 @@
 
     source day10/scripts/env.sh <id>
     python3 day10/capstone/capstone_flow.py --run $L-d10-001            # all six steps
-    python3 day10/capstone/capstone_flow.py --run $L-d10-001 --from 5   # resume (the chosen tickets are kept)
+    python3 day10/capstone/capstone_flow.py --run $L-d10-001 --from 5   # resume at step 3-6 (the chosen tickets are kept)
 
 booking -> ticket issue CSV -> Module 4 (raw/ -> validated/ + manifest) -> copy to the Module 5 bucket ->
 Module 5 (Fargate enrich -> curated/ Parquet) -> warm the model -> Modules 6-8 (one cancellation per ticket through the API).
@@ -240,7 +240,8 @@ def step6_cancellations(run, api, key, tickets):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True, help="run id, e.g. <id>-d10-001 (the correlation prefix)")
-    ap.add_argument("--from", dest="start", type=int, default=1, choices=range(1, 7), help="resume at this step (1-6)")
+    ap.add_argument("--from", dest="start", type=int, default=1, choices=[1, 3, 4, 5, 6],
+                    help="resume at this step (1 = start over; 2 is not offered: the CSV is rebuilt only in step 1)")
     a = ap.parse_args()
     if not RUN_RE.match(a.run):
         sys.exit("run id: lower-case letters, digits and hyphens, 4-39 characters")

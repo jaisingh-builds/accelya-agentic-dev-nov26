@@ -9,7 +9,7 @@ Everything in between is the real estate from Modules 4-8. Booking events and re
 ```bash
 export MSYS2_ENV_CONV_EXCL=LG                      # Git Bash only: stops it rewriting $LG (/aws/lambda/...) into a Windows path
 python3 day10/capstone/capstone_flow.py --run $L-d10-001                  # Lab 1: the whole flow (about 3 min)
-python3 day10/capstone/capstone_flow.py --run $L-d10-001 --from 5         # resume at step 5 (the chosen tickets are kept)
+python3 day10/capstone/capstone_flow.py --run $L-d10-001 --from 5         # resume at step 3, 4, 5 or 6 (the chosen tickets are kept)
 python3 day9/scripts/insights.py trace 30 --run $L-d10-001                # R2: m4, m5, m8 hops, CloudWatch only
 python3 day9/scripts/insights.py trace 30 --run $L-d10-001-<PNR>          # one ticket's decision
 for f in 11_reconcile 12_overrefund 13_projected_settlement 14_settlement_totals 15_open_reviews; do
@@ -39,6 +39,11 @@ Evidence note: `day10/design/m10-trace-vikramsing.md`.
 - Reconciliation: 6 of 6 event IDs OK (before and after the replay). Over-refund: 0 rows.
 - Projected settlement: gross 115,312.74, approved refunds 27,715.57, net 87,597.17; 1 refund (84,341.99, `R-HIGHVALUE`) awaits review and is not deducted.
 - Replay: 6 of 6 `refund.duplicate_skipped`; idempotency, tickets and decisions identical before and after. Verdict `REPLAY IDEMPOTENT`.
+
+## Tests (local, no AWS), against the reviewed code the estate deployed
+
+- `python3 day8/tests/run_tests.py`: decide 24/24, risk 23/23, decider 35/35 (READY TO DEPLOY).
+- `python3 day10/tests/run_tests.py`: determinism 3/3 (DETERMINISTIC): same decisions, same sha256, one terminal decision per event.
 
 ## Design notes
 
