@@ -1,0 +1,45 @@
+{
+ "run": "vikramsing-d10-001",
+ "replay_correlation_id": "vikramsing-d10-001-replay-20261210032859",
+ "events": [
+  "evt-NY6YZF-01",
+  "evt-HTQC3C-01",
+  "evt-MSUAK4-01",
+  "evt-4JXGZX-01",
+  "evt-AFSFK3-01",
+  "evt-C8WD2F-01"
+ ],
+ "before": {
+  "idempotency": [
+   6,
+   "0d3a6755308d753b"
+  ],
+  "tickets": [
+   6,
+   "b7d2ff9c23cb8b90"
+  ],
+  "decisions": [
+   6,
+   "93acc94e92c90088"
+  ]
+ },
+ "after": {
+  "idempotency": [
+   6,
+   "0d3a6755308d753b"
+  ],
+  "tickets": [
+   6,
+   "b7d2ff9c23cb8b90"
+  ],
+  "decisions": [
+   6,
+   "93acc94e92c90088"
+  ]
+ },
+ "outcomes": {
+  "refund.duplicate_skipped": 6
+ },
+ "events_with_outcome": 6,
+ "verdict": "REPLAY IDEMPOTENT"
+}

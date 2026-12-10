@@ -1,0 +1,130 @@
+{
+ "run": "vikramsing-d10-001",
+ "business_date": "2026-12-10",
+ "file": "ticket_issue_AI_2026-12-10_vikramsing-d10-001.csv",
+ "tickets": [
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000019",
+   "pnr": "NY6YZF",
+   "fare_class": "L",
+   "fare_amount": "5266.50",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-SAVER"
+  },
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000233",
+   "pnr": "HTQC3C",
+   "fare_class": "B",
+   "fare_amount": "8965.50",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-FLEX"
+  },
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000011",
+   "pnr": "MSUAK4",
+   "fare_class": "L",
+   "fare_amount": "3528.00",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-SAVER"
+  },
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000146",
+   "pnr": "4JXGZX",
+   "fare_class": "L",
+   "fare_amount": "4226.25",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-SAVER"
+  },
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000040",
+   "pnr": "AFSFK3",
+   "fare_class": "Y",
+   "fare_amount": "8984.50",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-FLEX"
+  },
+  {
+   "story": "highvalue",
+   "ticket_number": "098-7700000092",
+   "pnr": "C8WD2F",
+   "fare_class": "J",
+   "fare_amount": "84341.99",
+   "expect_decision": "MANUAL_REVIEW",
+   "expect_rule": "R-HIGHVALUE"
+  }
+ ],
+ "sent": [
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000019",
+   "pnr": "NY6YZF",
+   "fare_class": "L",
+   "fare_amount": "5266.50",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-SAVER",
+   "event_id": "evt-NY6YZF-01",
+   "http": 200
+  },
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000233",
+   "pnr": "HTQC3C",
+   "fare_class": "B",
+   "fare_amount": "8965.50",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-FLEX",
+   "event_id": "evt-HTQC3C-01",
+   "http": 200
+  },
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000011",
+   "pnr": "MSUAK4",
+   "fare_class": "L",
+   "fare_amount": "3528.00",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-SAVER",
+   "event_id": "evt-MSUAK4-01",
+   "http": 200
+  },
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000146",
+   "pnr": "4JXGZX",
+   "fare_class": "L",
+   "fare_amount": "4226.25",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-SAVER",
+   "event_id": "evt-4JXGZX-01",
+   "http": 200
+  },
+  {
+   "story": "approve",
+   "ticket_number": "098-7700000040",
+   "pnr": "AFSFK3",
+   "fare_class": "Y",
+   "fare_amount": "8984.50",
+   "expect_decision": "APPROVE",
+   "expect_rule": "R-FLEX",
+   "event_id": "evt-AFSFK3-01",
+   "http": 200
+  },
+  {
+   "story": "highvalue",
+   "ticket_number": "098-7700000092",
+   "pnr": "C8WD2F",
+   "fare_class": "J",
+   "fare_amount": "84341.99",
+   "expect_decision": "MANUAL_REVIEW",
+   "expect_rule": "R-HIGHVALUE",
+   "event_id": "evt-C8WD2F-01",
+   "http": 200
+  }
+ ],
+ "sent_at": "2026-12-10T03:26:04Z"
+}
