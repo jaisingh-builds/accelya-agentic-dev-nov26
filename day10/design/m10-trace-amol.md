@@ -1,84 +1,80 @@
 # Lab 1-3 · One ticket, issue to projected settlement (capstone evidence)
 
-Participant: `amol`  ·  Run: `amol-d10-001`  ·  PNR traced: `KT9YF9` (the high-value story)  ·  Ticket: `098-7700000162`
+Participant: `amol`  ·  Run: `amol-d10-001`  ·  PNR traced: `KT9YF9`  ·  Ticket: `098-7700000162`
 
-> **Status: code checked in, live run pending.** Every cell marked _pending live run_ is filled from the outputs
-> of the commands under it after the estate is deployed (Lab 0). Nothing below is claimed without an output.
-> The PNR above is what `capstone_flow.py --dry-run` picked on 2026-12-09; the live run re-picks if a ticket is
-> already in the ticket table, so confirm it from the run's first lines.
+Live run 2026-12-10 (UTC) in the sandbox (`us-east-1`): stacks `accelya-m4-amol`, `accelya-m5-amol`,
+`accelya-m8-amol` (model `refund-risk-v1`), `accelya-m10-amol`. Every value below is pasted from a command output.
 
 **Scope, said out loud:** the booking is SEEDED from `day8/src/decider/ref/bookings.json` (no booking events on a
 queue), and settlement is PROJECTED (fare issued minus approved refund; no remittance matched). Both are backlog items.
 
-**The run (dry run, local, 2026-12-09):** 6 AI tickets, all valid against the Module 4 rules.
+**R1, the run:** `python3 day10/capstone/capstone_flow.py --run amol-d10-001`
 
-| Story | PNR | Ticket | Fare (INR) | Rules expect |
-|---|---|---|---|---|
-| flex | JSCXNM | 098-7700000167 | 13132.25 | APPROVE R-FLEX, then scored by the model |
-| flex2 | YQXQNR | 098-7700000018 | 4457.25 | APPROVE R-FLEX, then scored |
-| saver | 4QQMH7 | 098-7700000130 | 3301.99 | APPROVE R-SAVER (75 %), then scored |
-| business | YV5FD8 | 098-7700000073 | 42650.25 | APPROVE R-BUSINESS, then scored (likely R-RISK) |
-| highvalue | KT9YF9 | 098-7700000162 | 77329.50 | MANUAL_REVIEW R-HIGHVALUE (not scored) |
-| noshow | SLUPQ9 | 098-7700000120 | 6516.00 | REJECT R-NOSHOW (not scored) |
-
-```bash
-source day10/scripts/env.sh amol
-python3 day10/capstone/capstone_flow.py --run amol-d10-001
+```
+[issue  ] ticket_issue_AI_2026-12-10_amol-d10-001.csv: 6 rows, all validate against day4/src/processor/rules/validation_rules.json
+[batch  ] manifest: accepted, validated=6 flagged=0 balanced
+[wire   ] copied validated/business_date=2026-12-10/ticket_issue_AI_2026-12-10_amol-d10-001.csv  m4 bucket -> m5 bucket
+[enrich ] STOPPED, exit 0: curated Parquet rebuilt
+[warm   ] endpoint warmed            (round 1: ~6.7 s cold, round 2: ~0.4 s)
+[cancel ] 6 x POST, HTTP 200
+[decided] amol-d10-001-CSYDBD    APPROVE       R-FLEX
+[decided] amol-d10-001-373FLL    APPROVE       R-FLEX
+[decided] amol-d10-001-29GCSP    APPROVE       R-SAVER
+[decided] amol-d10-001-QAAV7T    APPROVE       R-BUSINESS
+[decided] amol-d10-001-KT9YF9    MANUAL_REVIEW R-HIGHVALUE
+[decided] amol-d10-001-BZPVS5    REJECT        R-NOSHOW
 ```
 
 ## 1. The trace (CloudWatch only: `insights.py trace`, no S3 or queue console)
 
-```bash
-python3 day9/scripts/insights.py trace 30 --run amol-d10-001           # hops 1-3 (batch, job) and 4-5 for all PNRs
-python3 day9/scripts/insights.py trace 30 --run amol-d10-001-KT9YF9    # hop 4 for the traced ticket
-```
+`python3 day9/scripts/insights.py trace 30 --run amol-d10-001` returned 51 rows across 3 log groups (m4, m5, m8).
+`--run amol-d10-001-KT9YF9` returned 2 rows (`batch.archived`, `refund.decided`).
 
 | # | Hop (source -> target) | Time (UTC) | Log group | message | correlation_id |
 |---|---|---|---|---|---|
-| 1 | s3(raw/) -> lambda(processor)  ticket issue received | _pending live run_ | m4 processor | `file.received` | `amol-d10-001-batch` |
-| 2 | lambda(processor) -> s3(validated/)  the ticket validated | _pending live run_ | m4 processor | `zone.written` | `amol-d10-001-batch` |
-| 3 | ecs(enrich) -> s3(curated/)  the ticket curated | _pending live run_ | m5 enrich | `job.finished` | `amol-d10-001-job` |
-| 4 | sqs(refund_events) -> lambda(decider)  the cancellation decided | _pending live run_ | m8 decider | `refund.decided` | `amol-d10-001-KT9YF9` |
-| 5 | lambda(decider) -> sagemaker(refund_risk)  scored (if an APPROVE) | not scored: R-HIGHVALUE is already a review | – | – | – |
-| 6 | projected settlement: fare - approved refund | (Lab 2, Athena) | – | `13_settlement.sql` row for KT9YF9 | – |
+| 1 | s3(raw/) -> lambda(processor)  ticket issue received | 03:37:23 | `/aws/lambda/accelya-m4-amol-processor` | `file.received` | `amol-d10-001-batch` |
+| 2 | lambda(processor) -> s3(validated/)  the ticket validated | 03:37:23 | `/aws/lambda/accelya-m4-amol-processor` | `zone.written` | `amol-d10-001-batch` |
+| 3 | ecs(enrich) -> s3(curated/)  the ticket curated | 03:37:52 | `/ecs/accelya-m5-amol-enrich` | `job.finished` | `amol-d10-001-job` |
+| 4 | sqs(refund_events) -> lambda(decider)  the cancellation decided | 03:38:39 | `/aws/lambda/accelya-m8-amol-refund-decider` | `refund.decided` | `amol-d10-001-KT9YF9` |
+| 5 | lambda(decider) -> sagemaker(refund_risk)  scored (if an APPROVE) | not scored: R-HIGHVALUE is already a review. For an APPROVE, e.g. QAAV7T: 03:38:38 `inference.scored`, `amol-d10-001-QAAV7T` | | | |
+| 6 | projected settlement: fare - approved refund | (Lab 2, Athena) | – | `13_settlement.sql`: KT9YF9 fare 77329.50, MANUAL_REVIEW, approved 0.00, awaiting 77329.50, net 77329.50 | – |
 
 **Where the trace is thinnest:** hops 1-3 carry the file's and the job's id (`-batch`, `-job`), not the PNR, so
 "find KT9YF9 in the batch" means joining on the file name. To make it per PNR, the processor and the job would log
 one line per record with the PNR's correlation id. With six tickets that's cheap. With 600 tickets per file it's 600
-lines per hop and costs more in log ingestion. I'd keep it file-level and use the manifest (`source_key`, `source_line`)
-to get from a PNR to its file.
+lines per hop and costs more in log ingestion. I'd keep it file-level and use `curated_tickets.source_key` /
+`source_line` to get from a PNR to its file.
 
 ## 2. Reconcile and settle (Lab 2)
 
-```bash
-for q in 11_reconcile 12_over_refund 13_settlement 14_settlement_totals 15_open_reviews; do
-  python3 day10/scripts/athena10.py day10/capstone/sql/$q.sql --run amol-d10-001; done
-bash day9/scripts/queues.sh        # explains any MISSING: DLQ or still in flight
-```
+`python3 day10/scripts/athena10.py day10/capstone/sql/<q>.sql --run amol-d10-001`
 
 | Query | Result | Healthy? (why) |
 |---|---|---|
-| 11 reconcile by ID: rows, statuses (all OK? any MISSING / EXTRA / OVERLAP, which IDs) | _pending live run_ | expect 6 rows, all OK |
-| 12 over-refund (expect 0 rows) | _pending live run_ | expect 0 rows |
-| 13 projected settlement: KT9YF9's row (fare, decision, refund, projected net) | _pending live run_ | expect fare 77329.50, MANUAL_REVIEW, approved 0, awaiting 77329.50, net 77329.50 |
-| 14 settlement totals: gross, refunds, net, awaiting review | _pending live run_ | gross = sum of the 6 fares (147387.24) |
-| 15 open reviews | _pending live run_ | expect KT9YF9 plus any APPROVE the model held (R-RISK / R-RISKHIGH) |
+| 11 reconcile by ID | 6 rows, 6 OK: each event 1 message, 1 decision, 1 record. No MISSING / EXTRA / OVERLAP | yes: every event ID matched by ID. `queues.sh`: events queue, its DLQ and the m4 DLQ all 0 visible / 0 in flight |
+| 12 over-refund (expect 0 rows) | 0 rows | yes: no refund above the issued fare, no decision without an issued ticket |
+| 13 projected settlement: KT9YF9's row | fare 77329.50 · MANUAL_REVIEW R-HIGHVALUE · approved 0.00 · awaiting 77329.50 · net 77329.50 | yes: a review is not money moved. SAVER 29GCSP shows 75 %: 3328.99 -> 2496.74 (ROUND_HALF_UP), net 832.25 |
+| 14 settlement totals | INR · 6 tickets · gross 150941.48 · approved refunds 64099.73 · net 86841.75 · awaiting review 77329.50 · 1 open review · 1 rejected | yes: 150941.48 - 64099.73 = 86841.75 |
+| 15 open reviews | 1 row: KT9YF9, 77329.50 INR, R-HIGHVALUE, cancelled 2026-12-10T03:37:15Z, model `refund-risk-v1` | yes: the one review is listed for a person |
+
+**HITL:** MANUAL_REVIEW goes to the review inbox only (SNS filter `decision: MANUAL_REVIEW`, `day8/template.yaml:287-295`).
+It isn't deducted in settlement until a person approves it. The model scored the 4 APPROVEs and held none of them this run.
 
 ## 3. Replay (Lab 3)
 
-```bash
-python3 day10/capstone/replay.py --run amol-d10-001
-python3 day10/tests/run_tests.py
-```
+`python3 day10/capstone/replay.py --run amol-d10-001` (exit 0)
 
 | Check | Before | After |
 |---|---|---|
-| Before: idempotency / tickets / decisions (your fingerprint) | _pending live run_ | _pending live run_ |
-| Your replay: events sent | – | _pending live run_ (expect 6) |
-| Outcomes of THIS replay in the decider log (all of them) | – | _pending live run_ (expect 6 × `refund.duplicate_skipped`) |
-| Your reconciliation query: every event ID OK | _pending live run_ | _pending live run_ |
-| After vs before: verdict | – | _pending live run_ (expect UNCHANGED) |
-| `day10/tests/run_tests.py`: determinism | – | **3/3 DETERMINISTIC** (run locally 2026-12-09 against the reviewed decider from `day9/given/day8`; no AWS needed) |
+| Before: idempotency / tickets / decisions (your fingerprint) | idempotency 6 items sha `5e84695cd8f3ab34` · tickets 6 sha `7114bc949c6d28d9` · decisions/ 1 object 645 B sha `2ab350aafe85dcf5` | identical: `5e84695cd8f3ab34` · `7114bc949c6d28d9` · 1 object 645 B `2ab350aafe85dcf5` |
+| Your replay: events sent | – | 6 (read from `s3://…/archive/`, original deliveries only), tag `rp1210034217` |
+| Outcomes of THIS replay in the decider log (all of them) | – | 6/6 `refund.duplicate_skipped` |
+| Your reconciliation query: every event ID OK | 6 OK (1 message each) | 6 OK (2 messages each, still 1 decision each) |
+| After vs before: verdict | – | **UNCHANGED** (after one 75 s Firehose buffer) |
+| `day10/tests/run_tests.py`: determinism | – | **3/3 DETERMINISTIC** |
+
+Also run: `python3 day8/tests/run_tests.py` -> decide 24/24, risk 23/23, decider 35/35 (READY TO DEPLOY).
+`python3 day9/scripts/alarms.py` -> 3 alarms, 0 in ALARM.
 
 **The two claims, kept apart:**
 - **Replay idempotency** (this run, this state): step 5b finds the stored record for the same `event_id` with the
