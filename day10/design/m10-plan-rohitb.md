@@ -647,3 +647,12 @@ the design above:
   - **The defence pack overstated or misstated some answers:** corrected the trace row, the TTL answer, the
     replication reason and the `-0010` example, and added the three hardest trainer questions.
 - Defence pack: `day10/design/m10-defence-rohitb.md`. Run sheet for the sandbox: `day10/design/m10-runbook-sonnet.md`.
+
+### As built: sandbox run of 13-Dec-2026 (run `rohitb-d10-001`)
+- The flow, queries 11-15, audit, replay (UNCHANGED, 6/6 `refund.duplicate_skipped`), conflict drill and poison drill all ran as designed. The five SQL files needed no syntax fix on Athena. No `.py` file was changed during the run.
+- The file and business date are 2026-12-13; the sandbox clock crossed midnight UTC later, which did not matter because nothing was resumed across the day.
+- Credentials: `env.sh` forces profile `accelya`, whose token was invalid; the working keys were in profile `pluralsight`, so the shell exported them as environment variables (no config file changed).
+- Python 3.12.10 was installed (user scope, winget) because `sam build` for m8 needs a 3.12 binary; the default stayed 3.13.
+- `deploy_estate.sh` left m8 at `ModelVersion=none` after a segfault in its events subshell; m8 was deployed a second time by hand with `ModelVersion=refund-risk-v1`.
+- The shared SAM managed stack raced when two `sam deploy` commands started together; waiting for `CREATE_COMPLETE` and re-deploying fixed it.
+- Not done: stack cleanup (`cleanup_day10.sh`) was left to the user because the sandbox was reset; `git checkout -- day4 day5 day8` was done after the final commit.
