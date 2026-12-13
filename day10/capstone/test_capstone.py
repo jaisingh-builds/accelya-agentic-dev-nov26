@@ -13,6 +13,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import capstone_flow as cf  # noqa: E402
 import replay as rp  # noqa: E402
+import audit as au  # noqa: E402
+import drill as dr  # noqa: E402
 
 RUN = "rohitb-d10-001"
 DAY, TS = "2026-12-11", "2026-12-11T09:00:00Z"
@@ -167,6 +169,8 @@ class ReplayChecks(unittest.TestCase):
         self.assertEqual(rp.diff(before, dict(before)), [])
         after = {**before, "tickets": {"t": "h3"}, "decisions": ["k1", "k2"]}
         self.assertEqual(len(rp.diff(before, after)), 2)
+        counted = {**before, "counts": {"idem": 6, "tickets": 6}}
+        self.assertEqual(rp.diff(counted, {**counted, "counts": {"idem": 7, "tickets": 6}}), ["count:idem"])
         outcomes = {"e": {"refund.duplicate_skipped": 1}}
         self.assertEqual(rp.verdict(["e"], outcomes, []), "UNCHANGED")
         self.assertEqual(rp.verdict(["e"], outcomes, ["x"]), "CHANGED")
@@ -177,6 +181,64 @@ class ReplayChecks(unittest.TestCase):
     def test_gzip_roundtrip_reader(self):
         raw = gzip.compress(("\n".join(self.lines()) + "\n").encode())
         self.assertEqual(len(rp.parse_lines(raw)), 5)
+
+
+class BonusChecks(unittest.TestCase):
+    """B1 audit and B2 drills: the pure parts."""
+    def setUp(self):
+        (self.st, _), self.ref, _ = built()
+
+    def record_for(self, pnr, score=0.1):
+        ev = self.st["events"][pnr]
+        d = cf.decider.decide(ev, dict(cf.FRESH_TICKET), self.ref.booking(ev["ticket_number"]), self.ref)
+        rec = {"decision_id": ev["event_id"], "event_id": ev["event_id"], "decision": d.decision,
+               "refund_rule_id": d.refund_rule_id, "refund_amount": d.refund_amount,
+               "pins": {"rules_sha256": self.ref.rules_sha256, "ref_data_sha256": self.ref.ref_data_sha256}}
+        if au.risk.should_score(d):
+            rc = au.risk.recommend(score, self.ref.policy["risk_bands"])
+            rec["risk"] = {"recommendation": rc, "score": score}
+            d2 = au.risk.apply(d, rc)
+            rec.update(decision=d2.decision, refund_rule_id=d2.refund_rule_id)
+        return ev, rec
+
+    def test_audit_match_every_class(self):
+        for pnr in self.st["events"]:
+            for score in (0.1, 0.5, 0.9):
+                ev, rec = self.record_for(pnr, score)
+                self.assertEqual(au.audit_one(ev, rec, self.ref)[0], "MATCH", (pnr, score))
+
+    def test_audit_catches_tampering(self):
+        pnr = next(p for p, k in self.st["classes"].items() if k == "saver")
+        ev, rec = self.record_for(pnr)
+        self.assertEqual(au.audit_one(ev, {**rec, "refund_amount": "1.00"}, self.ref)[0], "MISMATCH")
+        self.assertEqual(au.audit_one(ev, {**rec, "pins": {"rules_sha256": "x"}}, self.ref)[0], "PIN_DRIFT")
+        self.assertEqual(au.audit_one(ev, {k: v for k, v in rec.items() if k != "risk"}, self.ref)[0], "MISMATCH")
+        self.assertEqual(au.audit_one(ev, {**rec, "risk": {"recommendation": "auto_approve", "score": 0.9}}, self.ref)[0], "MISMATCH")
+        self.assertEqual(au.audit_one(ev, None, self.ref)[0], "NO_RECORD")
+        high = next(p for p, k in self.st["classes"].items() if k == "high")
+        ev, rec = self.record_for(high)
+        self.assertEqual(au.audit_one(ev, {**rec, "risk": {"recommendation": "auto_approve", "score": 0.1}}, self.ref)[0], "MISMATCH")
+
+    def test_conflict_drill_body(self):
+        pnr, ev = dr.conflict_body(self.st)
+        orig = self.st["events"][pnr]
+        self.assertNotEqual(self.st["classes"][pnr], "high")
+        self.assertEqual(ev["event_id"], orig["event_id"])                         # same id ...
+        self.assertNotEqual(rp.payload_sha256(ev), rp.payload_sha256(orig))       # ... different hash: R-CONFLICT
+        self.assertEqual(orig["cancellation_timestamp"], TS)                      # the frozen state is untouched
+        high = next(p for p, k in self.st["classes"].items() if k == "high")
+        with self.assertRaises(SystemExit):
+            dr.conflict_body(self.st, high)
+
+    def test_poison_drill_body(self):
+        pnr, ev = dr.poison_body(self.st, 1)
+        self.assertNotIn(ev["ticket_number"], cf.traffic.BOOKINGS)               # BookingNotFound -> retries -> DLQ
+        self.assertIsNone(cf.contract.validate(json.dumps(ev), cf.contract.load_validator(cf.SCHEMA))[1])
+        cid = f"{RUN}-dl1-{pnr}"
+        self.assertTrue(CID_OK.match(cid))
+        self.assertFalse(rp.is_original(RUN, cid) or rp.is_replay(RUN, cid))
+        self.assertFalse(re.fullmatch(rf"evt-{RUN}-[A-Z0-9]{{6}}", ev["event_id"]))   # outside the SQL's run scope
+        self.assertFalse(rp.is_original(RUN, f"{RUN}-dr1-ABC123") or rp.is_replay(RUN, f"{RUN}-dr1-ABC123"))
 
 
 if __name__ == "__main__":

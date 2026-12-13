@@ -15,6 +15,7 @@ Exit: 0 done | 1 AWS error | 2 arguments/environment/state from another day | 10
 import argparse
 import csv
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -197,8 +198,8 @@ def http_post(url, key, cid, data, timeout=15, opener=urllib.request.urlopen):
             return r.status
     except urllib.error.HTTPError as e:
         return e.code
-    except (urllib.error.URLError, TimeoutError):
-        return None                                                    # network error
+    except (OSError, http.client.HTTPException):                     # URLError, timeout, reset, remote closed
+        return None                                                    # network error: retried with the same bytes
 
 
 def post_with_retry(url, key, cid, data, post=http_post, sleep=time.sleep):

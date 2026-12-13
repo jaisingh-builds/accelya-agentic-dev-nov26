@@ -111,7 +111,8 @@ def item_digest(item):
 
 
 def diff(before, after):
-    out = []
+    out = [f"count:{t}" for t in ("idem", "tickets")
+           if before.get("counts", {}).get(t) != after.get("counts", {}).get(t)]
     for table in ("idem", "tickets"):
         for k in sorted(set(before[table]) | set(after[table])):
             if before[table].get(k) != after[table].get(k):
@@ -173,8 +174,21 @@ def list_keys(s3, prefix):
     return sorted(out)
 
 
+def table_count(ddb, table):
+    """Whole-table item count (consistent Scan, Select=COUNT): catches a write under a key we did not fingerprint.
+    shortcut: a full scan, fine for a lab table; in production use the per-key digests only."""
+    n, kw = 0, {}
+    while True:
+        page = ddb.scan(TableName=table, Select="COUNT", ConsistentRead=True, **kw)
+        n += page["Count"]
+        if "LastEvaluatedKey" not in page:
+            return n
+        kw["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+
+
 def fingerprint(s3, ddb, events, days):
-    return {"idem": {e: item_digest(ddb_get(ddb, os.environ["IDEM"], "event_id", e)) for e in events},
+    return {"counts": {"idem": table_count(ddb, os.environ["IDEM"]), "tickets": table_count(ddb, os.environ["TICKETS"])},
+            "idem": {e: item_digest(ddb_get(ddb, os.environ["IDEM"], "event_id", e)) for e in events},
             "tickets": {ev["ticket_number"]: item_digest(ddb_get(ddb, os.environ["TICKETS"], "ticket_number", ev["ticket_number"]))
                         for ev in events.values()},
             "decisions": [k for d in days for k in list_keys(s3, f"decisions/ingest_dt={d}/")],
@@ -236,7 +250,7 @@ def insights_outcomes(logs, group, replay_id, start, end):
     out = {}
     for row in r.get("results", []):
         f = {c["field"]: c["value"] for c in row}
-        out.setdefault(f["event_id"], {})[f["message"]] = int(f["n"])
+        out.setdefault(f.get("event_id", "<none>"), {})[f.get("message", "?")] = int(f.get("n", "0"))
     return out
 
 
@@ -254,6 +268,9 @@ def main(argv=None):
         return 2
     state = json.loads(sf.read_text())
     need_env("B", "Q", "DLQ", "IDEM", "TICKETS", "LG")
+    if not os.environ["LG"].startswith("/aws/"):
+        print("LG is not a log group name (Git Bash rewrote it?): export MSYS2_ENV_CONV_EXCL='LG;LG4;LG5', re-source env.sh")
+        return 2
     s3, ddb, sqs, logs = boto3.client("s3"), boto3.client("dynamodb"), boto3.client("sqs"), boto3.client("logs")
     try:
         days = last_days()
@@ -275,7 +292,7 @@ def main(argv=None):
         events = sort_events([r["event"] for r in found.values()])
         by_id = {e["event_id"]: e for e in events}
         rid = reserve(a.run)
-        before = fingerprint(s3, ddb, by_id, days)
+        before = fingerprint(s3, ddb, by_id, sorted(set(days)))
         (RUNS / f"{rid}.before.json").write_text(json.dumps(before, indent=1, sort_keys=True))
         start = time.time() - 60
         sent = []
@@ -300,7 +317,7 @@ def main(argv=None):
         time.sleep(SETTLE_S)                                    # 60 s Firehose buffer + margin
         if queue_depth(sqs, os.environ["Q"]) or queue_depth(sqs, os.environ["DLQ"]):
             print("  settle     a queue is not empty after the wait")
-        after = fingerprint(s3, ddb, by_id, last_days())
+        after = fingerprint(s3, ddb, by_id, sorted(set(days) | set(last_days())))
         (RUNS / f"{rid}.after.json").write_text(json.dumps(after, indent=1, sort_keys=True))
         differences = diff(before, after)
         v = verdict(list(by_id), outcomes, differences)

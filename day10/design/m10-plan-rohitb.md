@@ -282,7 +282,7 @@ needs.
 | `11_reconcile.sql` | R3: every event ID decided once | One row per expected event ID, plus any decision on a run ticket that is not expected. Columns: event_id, pnr, ticket_number, original_rows and replay_rows (`count(DISTINCT message_id)`), archive_lines (`count(*)`, a hint only), distinct_terminal (`count(DISTINCT (decision, refund_rule_id, refund_amount))` over rows with `decision_id = event_id`), decision, refund_rule_id, refund_amount, conflicts, status, explain. Status, first match wins: **OVERLAP** (distinct_terminal > 1: a money defect); **NO_ISSUE** (an event of the run with no curated ticket); **EXTRA** (a decision on a run ticket whose event ID is not the run's, or a terminal decision with no original archive row); **MISSING** (no terminal decision; explain: no archive row = "not received: check the flow's HTTP code"; archive_lines >= 5 = "hint: DLQ, confirm with `queues.sh` and O1"; else "in flight or buffered: wait 2 min, `queues.sh`"); **OK** (archived, exactly one terminal decision; conflicts > 0 adds "R-CONFLICT open, see 15"). | 6 rows, all OK, conflicts 0 |
 | `12_over_refund.sql` | No refund above the fare | Decisions in scope by the same event ID set as 11. One row per content-deduped APPROVE (rule 3), then per ticket: approved = `sum(CAST(refund_amount AS DECIMAL(12,2)))` (never `SUM(DISTINCT amount)`, which would merge two equal refunds). Returns tickets with `OVER_FARE`, `REFUNDED_TWICE` (more than one APPROVE event, or two different APPROVE contents for one event), `CURRENCY_MISMATCH`, or `NO_ISSUE_RECORD` (an approved refund on a ticket with no curated row). | 0 rows |
 | `13_settlement.sql` | R4 per ticket | Run ticket joined to its decisions on the expected event ID (`'evt-{run}-' \|\| pnr`), because an `R-INVALID` record has no ticket_number; `R-INVALID` counts as NO_REFUND. Per ticket: fare, approved refund (APPROVE terminal only), **open review** (latest MANUAL_REVIEW whose rule moves the ticket to REVIEW: `R-HIGHVALUE`, `R-RISK`, `R-RISKHIGH`, `R-NOMODEL`, `R-FAREMISMATCH`, `R-UNKNOWN`, with no later `R-REVIEWED`), open review amount (0.00 for `R-FAREMISMATCH`/`R-UNKNOWN`, so `amount_known = false`), `projected_net = fare - approved refund` (**reviews are not subtracted**), `net_if_review_approved`. Status: `REFUND_APPROVED`, `OPEN_REVIEW`, `NO_REFUND`, `NOT_DECIDED`. | 1 OPEN_REVIEW (the high-value ticket), the rest REFUND_APPROVED. More reviews if the model flags a ticket: still correct. |
-| `14_settlement_totals.sql` | R4 in total | 13 grouped by `GROUPING SETS ((settlement_date, airline_code, currency), (currency))`: tickets, gross issued, refunds approved, projected net, `balanced` (total net = sum of ticket nets), open reviews and their amount, not decided. Never sums across currencies. | balanced = true |
+| `14_settlement_totals.sql` | R4 in total | 13 grouped by `GROUPING SETS ((settlement_date, airline_code, currency), (currency))`: tickets, gross issued, refunds approved, projected net, `fare_breaks` (tickets whose curated fare differs from the archived event fare: the batch and real-time pipelines checked against each other), open reviews and their amount, not decided. Never sums across currencies. | fare_breaks = 0, not_decided = 0 |
 | `15_open_reviews.sql` | HITL H2 and H3 | `H1_REVIEW` rows: the open reviews of 13, opened at (first original archive row), hours open, `sla_breached` (> 24 h, reference §5a), duplicate requests (later `R-DUPPENDING`). `H3_CONFLICT` rows: every `R-CONFLICT` for the run's IDs. | at least the high-value review; no conflicts |
 
 **One fact the SQL has to live with:** `R-REVIEWED` cannot happen in this estate. The schema's `event_type` allows
@@ -335,6 +335,49 @@ Gate G2 refuses them here; the reference limits recovery to 90 days and uses cor
 **Offline self-checks:** line parsing, the original-vs-replay regexes, dedupe with conflict detection, sort order, the
 send-parameter builder (ID lengths, the correlation ID pattern), the canonical fingerprint. Fed a fixture of archive
 lines that includes a replay row and a re-archived retry row.
+
+
+### 3.4 Bonus: beyond the brief (B5 audit, B6 drills)
+
+LABS asks for the flow, the queries and the replay. Two additions use nothing new (no service, no stack, no Lambda,
+no Bedrock call), and each answers a question a reviewer asks but the labs leave open.
+
+**B5 `audit.py --run <run>`: was each decision right, and not only kept?** The replay proves that the stored decision
+survives. It does not prove that the decision was correct. Every decision record carries pins (`rules_sha256`,
+`ref_data_sha256`), and the decider's own docstring says why: "so a replay (Module 10) can prove it would decide the same
+way" (`day8/src/decider/ref_data.py:3-4`). `audit.py` does exactly that:
+- reads the archived event (`archive/`) and the terminal record (`decisions/`);
+- checks the pins against the local reference files by hash;
+- runs the same pure `decide()` on a fresh ticket;
+- for a scored APPROVE, maps the recorded score through `risk.recommend` and `risk.apply`, because the model is not
+  re-called;
+- compares decision, rule and amount.
+
+Result per event: MATCH, MISMATCH, PIN_DRIFT, NO_RECORD or NOT_FRESH. Healthy: 6/6 MATCH. It reads S3 only. This is the
+determinism claim (reference §9) carried from the golden set to real cloud records: an independent second computation
+of the money.
+
+**B6 `drill.py`: do the safety nets actually catch something?** A detector that has never fired is unproven, so run
+both drills after the replay verdict:
+
+| Drill | What we send (through the API, the front door) | What must happen | Proves (readiness row) |
+|---|---|---|---|
+| `--conflict` | one event of the run again, same `event_id`, `cancellation_timestamp` +1 s (a sender "correcting" without a new ID); never the high-value PNR | decider `refund.conflict`; record `<eid>-conflict-<sha8>` MANUAL_REVIEW R-CONFLICT 0.00 to the review inbox; IDEM and TICKETS unchanged; 11 OK with conflicts 1; 12 still 0 rows; 15 one H3_CONFLICT row; audit still 6/6 | 2 idempotency, 4 money, 5 reconciliation, 11 HITL H3 |
+| `--poison` | a valid event for ticket `098-0000000000`, in no booking record | `BookingNotFound` (retryable), `event.retrying` x4, `event.dead_lettering` on attempt 5 (maxReceiveCount 5, visibility 180 s: about 12-15 min); DLQ 1; alarm `accelya-m8-<id>-dlq-not-empty` to `$OPS`; peek by correlation ID (O1); disposition: delete that ONE verified message (queues.sh's own rule) | 7 failure paths, 8 observability ("the 3 a.m. alarm") |
+
+**Isolation.** Drill correlation IDs are `<run>-dr<k>-<PNR>` and `<run>-dl<k>-<PNR>`. They match neither the original
+nor the replay pattern, so `original_rows` and `replay_rows` do not move. The poison event ID `drl-<run>-<k>` is outside
+the SQL's run scope, and its PNR is its own FIFO group, so it holds back nothing. Order matters: the replay's G1 gate
+needs an empty DLQ, so drills always come after the replay verdict.
+
+**Considered and not done** (each is a deliberate choice, not an oversight):
+- **A synthetic BSP remittance file matched against 13** (closes scope gap 2 on paper). It would be circular: we would
+  invent the counterparty's file from our own projection, so a match proves nothing. It stays in the backlog with a real
+  source.
+- **An evidence generator script.** The run sheet tees every command into `day10/runs/evidence/` instead: no code to
+  review.
+- **A Bedrock-written walkthrough.** Budget: about 50 calls for the whole course, mostly spent. It adds no evidence.
+- **A dashboard, X-Ray or Step Functions.** Already rejected in section 4, for the reasons given there.
 
 ---
 
@@ -493,7 +536,10 @@ Resources are named by their environment variables; IAM is the minimum for my sa
 3. Write the take-home `day10/takehome/readiness-rohitb.md`.
 4. Optional: the missing Lab 5 neighbour reviews for Days 6-9 (section 7), using classmates' pushed branches.
 
-**With the sandbox (about 1 h 40 min):**
+**With the sandbox:** superseded by the step-by-step run sheet `day10/design/m10-runbook-sonnet.md` (about 2 h of a
+3 h sandbox; adds the SQL smoke test, the audit and the drills). The table below is the original outline.
+
+**Original outline (about 1 h 40 min):**
 
 | Order | Step | Time |
 |---|---|---|
@@ -580,9 +626,24 @@ Code is in `day10/capstone/`: `capstone_flow.py`, `replay.py`, `sql/11`-`15`, `t
 pass) and `takehome/readiness-rohitb.md`. Determinism 3/3. Nothing has run on AWS or in Athena yet. Differences from
 the design above:
 - `capstone_flow.py --plan` (new, offline): shows the pick and pre-checks the CSV without AWS or a state file.
-- `12_over_refund.sql` returns one row per run ticket with a status (`OK` or the defect) instead of "0 rows when healthy".
-  A silent empty result could not be told apart from a broken query, and the guard columns need a row to show on.
+- `12_over_refund.sql` keeps "0 rows when healthy", the checklist's own test (row 4). An empty result cannot hide a
+  broken scope, because 11 shows the 6 OK rows from the same CTEs, and the guard columns are on every row of 11.
 - Every SQL file ends with the two guard columns (`null_archive_lines`, `null_decision_lines`) on each row.
 - `replay.py --check` (new): runs gates G0-G4 and sends nothing.
 - The SQL is untested against Athena (no sandbox yet): expect to fix syntax on the first run. No SQL parser is installed
   here and none was installed.
+- Added B5 `audit.py` and B6 `drill.py` (section 3.4), with self-checks: 21 checks in total, all pass.
+- A lecturer-style adversarial review on 13-Dec (1 blocker, 7 important) found, and this version fixes:
+  - **The blocker:** Git Bash rewrites `LG=/aws/...` into a Windows path for Python, so the replay would have sent its
+    messages and then failed. Fixed two ways: the run sheet exports `MSYS2_ENV_CONV_EXCL`, and `replay.py` refuses
+    before sending.
+  - **14's `balanced` was always true by algebra:** replaced by `fare_breaks`, the curated fare against the archived
+    event fare.
+  - **The fingerprint missed writes under other keys:** it now adds whole-table counts.
+  - **The run sheet could not see exit codes behind `| tee`:** it now uses `set -o pipefail`.
+  - **Outcome rows with no event_id crashed the replay:** handled now.
+  - **The "after" fingerprint used a re-computed day window:** it now uses the union with the "before" days.
+  - **A dropped HTTP connection raised a traceback:** it now counts as a retried network error.
+  - **The defence pack overstated or misstated some answers:** corrected the trace row, the TTL answer, the
+    replication reason and the `-0010` example, and added the three hardest trainer questions.
+- Defence pack: `day10/design/m10-defence-rohitb.md`. Run sheet for the sandbox: `day10/design/m10-runbook-sonnet.md`.

@@ -11,7 +11,8 @@ arch AS (
   SELECT message_id, correlation_id, sent_timestamp,
          json_extract_scalar(body, '$.event_id') AS event_id,
          json_extract_scalar(body, '$.pnr') AS pnr,
-         json_extract_scalar(body, '$.ticket_number') AS ticket_number
+         json_extract_scalar(body, '$.ticket_number') AS ticket_number,
+         json_extract_scalar(body, '$.fare_amount') AS fare_text
   FROM archive
   WHERE ingest_dt >= date_format(current_date - interval '3' day, '%Y-%m-%d') AND message_id IS NOT NULL
 ),
@@ -27,6 +28,7 @@ dec AS (
          OR event_id IN (SELECT event_id FROM orig))
 ),
 term AS (SELECT * FROM dec WHERE decision_id = event_id),
+ef AS (SELECT event_id, max(CAST(fare_text AS DECIMAL(12,2))) AS event_fare FROM orig GROUP BY event_id),
 -- rule 5: a damaged JSON line becomes an all-NULL row and would vanish from every filter above; count them first
 guard AS (
   SELECT (SELECT count_if(message_id IS NULL) FROM archive WHERE ingest_dt >= date_format(current_date - interval '3' day, '%Y-%m-%d')) AS null_archive_lines,
