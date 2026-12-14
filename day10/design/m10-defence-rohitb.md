@@ -6,16 +6,17 @@ marked **[run]** were verified in the sandbox run of 13-Dec-2026 (run `rohitb-d1
 
 ## 1. The 30-second version
 
-Six tickets of airline AI are issued as one batch file. Each is then cancelled in real time and decided by the refund
-decider with the risk model. Every hop carries one correlation prefix, so one PNR is traced from CloudWatch alone.
-Athena accounts for every event ID, finds no over-refund and projects settlement per ticket and in total. A replay of
-all six from the archive changes nothing, and that is proven by byte-level fingerprints, not counts.
+We take 6 airline tickets in one CSV file. First the file go to S3, then a Lambda check it, then a container job (Fargate) make it ready for Athena. After that, each ticket get cancelled one by one, and one Lambda decide the refund. It use a small ML model also, to check risk. For every step we use the same run name in the logs, so I can follow one PNR from start to end only in CloudWatch.
 
-Two more checks go beyond the labs:
-- every decision is re-derived independently from the archive and its pinned rules;
-- we attack our own run (a tampered resend and a poison event) and show each safety net catch it.
+Then in Athena I check three things. One, every event id have a decision, nothing is missing. Two, no ticket is refunded more than its fare. Three, how much money is left to settle for each ticket and in total.
 
-What is seeded (booking) and what is projected (settlement) is said out loud, and both gaps are in the backlog.
+After this I send all 6 cancellations again (replay). Nothing changed, no double refund. I proved this by comparing the saved copy of the database rows before and after, not only by counting rows.
+
+Two extra things I did, not asked in the lab:
+- I check every decision again by myself from the saved events and the same rules, and all 6 are matching.
+- I attack my own system on purpose. I send one changed event with the same id, and one bad event with unknown ticket. The system catch both. The bad one go to the dead letter queue and the alarm start.
+
+What is fake and what is real I say open: the bookings are prepared by us (seeded) and the settlement is only a projection, not real payment. Both are written in the backlog as next work.
 
 ## 2. Ten points to defend, each with its evidence
 
