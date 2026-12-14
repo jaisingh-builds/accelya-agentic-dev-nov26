@@ -14,6 +14,9 @@ Participant: `rohitb`. Draft before the trainer critique; trainer and peer items
 | 8 | `audit.py` as a scheduled job over every day's decisions (not one run), alarm on any MISMATCH or PIN_DRIFT | self, bonus B5 | money / observability | S | no |
 | 9 | A per-row trace on the batch side (one m4 log line per ticket with its PNR) | self, trace note | traceability | S | no |
 | 10 | Verify the open IAM questions with a deny test: `logs:GetQueryResults` resource scoping, Glue catalog ARN, Athena `s3:GetBucketLocation` | self, plan 4b | security | S | yes |
+| 11 | Cost WATCH 1: the SageMaker endpoint log group never expires. Decision: set retention to 7 days like the decider log, in the m8 template | self, row 10 (`cost_check.py` 14-Dec) | cost | S | yes |
+| 12 | Cost WATCH 2: the m4 bucket has no lifecycle rule, so every file is kept forever. Decision: move `raw/` to cheaper storage after 30 days and expire after 90, as m5 and m8 already do | self, row 10 (`cost_check.py` 14-Dec) | cost | S | yes |
+| 13 | `capstone_flow.py` writes JSON log lines with the Day 2 contract keys, checked by `check_logs.py` (HITL review scored Observability 1) | self, `HITL_REVIEW-capstone_flow.md` | observability | S | no |
 
 **From workshop to production, the three changes we would make first:**
 1. **Multi-account, CI/CD:** separate dev, test and prod accounts, and deploy only from a pipeline (SAM in CodePipeline),
