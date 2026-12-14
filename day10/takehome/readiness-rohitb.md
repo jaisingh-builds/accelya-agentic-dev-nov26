@@ -65,6 +65,6 @@ flowchart LR
 I used an AI assistant (Claude) to read the document with me and to draft this file; I checked each finding against the
 quoted line myself.
 
-**TODO before submitting (only you can fill this):** paste the prompt you gave, and name one finding from the
-assistant that you rejected and why. Row 12 is a candidate: the assistant's draft could have treated "AI use" as not
-applicable to the reviewed document; decide whether you agree with MISSING.
+**The prompt I gave:** I asked Claude to "review the baggage pipeline proposal with the 12 row readiness checklist, for every row quote the exact line from the document and say PRESENT, RISK or MISSING, dont make up evidence".
+
+**One finding I rejected:** For row 12 (AI use), the assistant first wanted to put "not applicable", because it thought this row is about how the proposal was written and not about the pipeline. I did not agree. The checklist is asking if the document say whether an assistant was used, and this proposal say nothing about it, so nobody can score the row. If I put "not applicable" the gap is hidden. So I kept MISSING.
